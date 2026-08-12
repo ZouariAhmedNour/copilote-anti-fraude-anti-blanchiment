@@ -1,0 +1,78 @@
+package com.copilote.antifraud.backend.client.controllers;
+
+import com.copilote.antifraud.backend.client.dto.requests.ClientRequestDto;
+import com.copilote.antifraud.backend.client.dto.responses.ClientResponseDto;
+import com.copilote.antifraud.backend.client.service.ClientService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * REST controller exposing CRUD operations for the Client resource.
+ */
+@RestController
+@RequestMapping("/api/v1/clients")
+@RequiredArgsConstructor
+@Tag(name = "Clients", description = "Operations for managing bank clients")
+public class ClientController {
+
+    private final ClientService clientService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create a new client")
+    @ApiResponse(responseCode = "201", description = "Client successfully created")
+    @ApiResponse(responseCode = "400", description = "Invalid input")
+    @ApiResponse(responseCode = "409", description = "Email or identity number already exists")
+    public ClientResponseDto createClient(@Valid @RequestBody ClientRequestDto requestDto) {
+        return clientService.createClient(requestDto);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get a client by id")
+    @ApiResponse(responseCode = "200", description = "Client found")
+    @ApiResponse(responseCode = "404", description = "Client not found")
+    public ClientResponseDto getClientById(@Parameter(description = "Client id") @PathVariable Long id) {
+        return clientService.getClientById(id);
+    }
+
+    @GetMapping
+    @Operation(summary = "List all clients (paginated)")
+    public Page<ClientResponseDto> getAllClients(@ParameterObject Pageable pageable) {
+        return clientService.getAllClients(pageable);
+    }
+
+    @GetMapping("/search")
+    @Operation(summary = "Search clients by last name")
+    public Page<ClientResponseDto> searchClients(
+            @Parameter(description = "Last name fragment to search for") @RequestParam String lastName,
+            @ParameterObject Pageable pageable) {
+        return clientService.searchClientsByLastName(lastName, pageable);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update an existing client")
+    @ApiResponse(responseCode = "200", description = "Client successfully updated")
+    @ApiResponse(responseCode = "404", description = "Client not found")
+    @ApiResponse(responseCode = "409", description = "Email or identity number already used by another client")
+    public ClientResponseDto updateClient(@PathVariable Long id, @Valid @RequestBody ClientRequestDto requestDto) {
+        return clientService.updateClient(id, requestDto);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete a client")
+    @ApiResponse(responseCode = "204", description = "Client successfully deleted")
+    @ApiResponse(responseCode = "404", description = "Client not found")
+    public void deleteClient(@PathVariable Long id) {
+        clientService.deleteClient(id);
+    }
+}
