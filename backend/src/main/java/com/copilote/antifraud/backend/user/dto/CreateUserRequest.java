@@ -5,6 +5,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
+import java.util.UUID;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -47,14 +49,12 @@ public class CreateUserRequest {
 
 
     @Schema(
-            description = "User's password",
-            example = "Password123!",
-            requiredMode = Schema.RequiredMode.REQUIRED,
-            minLength = 8
+            description = "Keycloak user ID (sub claim) of the already-created Keycloak account",
+            example = "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+            requiredMode = Schema.RequiredMode.REQUIRED
     )
-    @NotBlank(message = "Password is required")
-    @Size(min = 8)
-    private String password;
+    @NotNull(message = "Keycloak user ID is required")
+    private UUID keycloakUserId;
 
 
     @Schema(
