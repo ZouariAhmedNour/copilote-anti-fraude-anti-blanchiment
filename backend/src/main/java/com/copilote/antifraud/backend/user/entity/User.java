@@ -30,8 +30,8 @@ public class User {
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
-    private String passwordHash;
+    @Column(name = "keycloak_user_id", nullable = false, unique = true)
+    private UUID keycloakUserId;
 
     @Column(length = 30)
     private String phone;

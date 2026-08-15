@@ -5,6 +5,7 @@ import com.copilote.antifraud.backend.user.dto.UpdateUserRequest;
 import com.copilote.antifraud.backend.user.dto.UserResponse;
 import com.copilote.antifraud.backend.user.entity.User;
 import com.copilote.antifraud.backend.user.exception.EmailAlreadyExistsException;
+import com.copilote.antifraud.backend.user.exception.KeycloakUserAlreadyLinkedException;
 import com.copilote.antifraud.backend.user.exception.UserNotFoundException;
 import com.copilote.antifraud.backend.user.repository.UserRepository;
 import com.copilote.antifraud.backend.user.service.UserService;
@@ -26,9 +27,11 @@ public class UserServiceImpl implements UserService {
     public UserResponse createUser(CreateUserRequest request) {
 
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new EmailAlreadyExistsException(
-                    request.getEmail()
-            );
+            throw new EmailAlreadyExistsException(request.getEmail());
+        }
+
+        if (userRepository.existsByKeycloakUserId(request.getKeycloakUserId())) {
+            throw new KeycloakUserAlreadyLinkedException(request.getKeycloakUserId());
         }
 
         User user = new User();
@@ -36,7 +39,7 @@ public class UserServiceImpl implements UserService {
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setEmail(request.getEmail());
-        user.setPasswordHash(request.getPassword());
+        user.setKeycloakUserId(request.getKeycloakUserId());
         user.setPhone(request.getPhone());
         user.setRole(request.getRole());
 
@@ -50,9 +53,7 @@ public class UserServiceImpl implements UserService {
     public UserResponse getUserById(UUID id) {
 
         User user = userRepository.findById(id)
-                .orElseThrow(
-                        () -> new UserNotFoundException(id)
-                );
+                .orElseThrow(() -> new UserNotFoundException(id));
 
         return toResponse(user);
     }
@@ -70,15 +71,10 @@ public class UserServiceImpl implements UserService {
 
 
     @Override
-    public UserResponse updateUser(
-            UUID id,
-            UpdateUserRequest request
-    ) {
+    public UserResponse updateUser(UUID id, UpdateUserRequest request) {
 
         User user = userRepository.findById(id)
-                .orElseThrow(
-                        () -> new UserNotFoundException(id)
-                );
+                .orElseThrow(() -> new UserNotFoundException(id));
 
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
@@ -97,9 +93,7 @@ public class UserServiceImpl implements UserService {
     public void deleteUser(UUID id) {
 
         User user = userRepository.findById(id)
-                .orElseThrow(
-                        () -> new UserNotFoundException(id)
-                );
+                .orElseThrow(() -> new UserNotFoundException(id));
 
         userRepository.delete(user);
     }
@@ -112,6 +106,7 @@ public class UserServiceImpl implements UserService {
                 .firstName(user.getFirstName())
                 .lastName(user.getLastName())
                 .email(user.getEmail())
+                .keycloakUserId(user.getKeycloakUserId())
                 .phone(user.getPhone())
                 .role(user.getRole())
                 .status(user.getStatus())
