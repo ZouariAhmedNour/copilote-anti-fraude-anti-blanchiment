@@ -1,20 +1,26 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useLogin } from '../hooks/useLogin'
 
 export default function LoginPage() {
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
+  const location = useLocation()
   const { mutate: login, isPending, error } = useLogin()
+
+  const from = (location.state as { from?: string })?.from || '/dashboard'
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     login(
-      { username, password },
-      { onSuccess: () => navigate('/dashboard') }
+      { email, password },
+      { onSuccess: () => navigate(from, { replace: true }) }
     )
   }
+
+  const errorMessage = error?.response?.data?.message
+  const fieldErrors = error?.response?.data?.fieldErrors
 
   return (
     <div className="min-h-screen bg-[#0B1220] flex items-center justify-center px-4 relative overflow-hidden">
@@ -46,20 +52,23 @@ export default function LoginPage() {
         >
           <div>
             <label
-              htmlFor="username"
+              htmlFor="email"
               className="block text-xs font-medium text-[#8B96AB] mb-1.5"
             >
-              Nom d'utilisateur
+              Email
             </label>
             <input
-              id="username"
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="username"
               className="w-full bg-[#0B1220] border border-[#24304a] text-[#E8ECF3] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2DD4BF] focus:border-transparent"
             />
+            {fieldErrors?.email && (
+              <p className="text-xs text-[#F87171] mt-1">{fieldErrors.email}</p>
+            )}
           </div>
 
           <div>
@@ -78,11 +87,14 @@ export default function LoginPage() {
               autoComplete="current-password"
               className="w-full bg-[#0B1220] border border-[#24304a] text-[#E8ECF3] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2DD4BF] focus:border-transparent"
             />
+            {fieldErrors?.password && (
+              <p className="text-xs text-[#F87171] mt-1">{fieldErrors.password}</p>
+            )}
           </div>
 
-          {error && (
+          {errorMessage && !fieldErrors && (
             <p className="text-sm text-[#F87171]" role="alert">
-              Identifiants invalides. Vérifiez votre nom d'utilisateur et mot de passe.
+              {errorMessage}
             </p>
           )}
 
