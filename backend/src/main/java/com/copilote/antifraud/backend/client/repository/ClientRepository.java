@@ -20,4 +20,6 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
     boolean existsByIdentityNumber(String identityNumber);
 
     Page<Client> findByLastNameContainingIgnoreCase(String lastName, Pageable pageable);
+
+    Optional<Client> findByKeycloakId(String keycloakId);
 }

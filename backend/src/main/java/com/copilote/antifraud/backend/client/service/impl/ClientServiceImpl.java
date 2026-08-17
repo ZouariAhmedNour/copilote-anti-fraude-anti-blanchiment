@@ -160,4 +160,12 @@ public class ClientServiceImpl implements ClientService {
                 .riskScore(client.getRiskScore())
                 .build();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ClientResponseDto getCurrentClient(String keycloakId) {
+        Client client = clientRepository.findByKeycloakId(keycloakId)
+                .orElseThrow(() -> new ResourceNotFoundException("Client not found for keycloakId: " + keycloakId));
+        return toResponseDto(client);
+    }
 }

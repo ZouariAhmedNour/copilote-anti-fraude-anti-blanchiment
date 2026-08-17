@@ -13,6 +13,8 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -74,5 +76,14 @@ public class ClientController {
     @ApiResponse(responseCode = "404", description = "Client not found")
     public void deleteClient(@PathVariable Long id) {
         clientService.deleteClient(id);
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Get the currently authenticated client's profile")
+    @ApiResponse(responseCode = "200", description = "Client profile returned")
+    @ApiResponse(responseCode = "404", description = "No client linked to this account")
+    public ClientResponseDto getMe(@AuthenticationPrincipal Jwt jwt) {
+        String keycloakId = jwt.getSubject();
+        return clientService.getCurrentClient(keycloakId);
     }
 }

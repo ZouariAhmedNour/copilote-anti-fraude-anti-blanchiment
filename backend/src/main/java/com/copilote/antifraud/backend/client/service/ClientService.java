@@ -21,4 +21,6 @@ public interface ClientService {
     ClientResponseDto updateClient(Long id, ClientRequestDto requestDto);
 
     void deleteClient(Long id);
+
+    ClientResponseDto getCurrentClient(String keycloakId);
 }
