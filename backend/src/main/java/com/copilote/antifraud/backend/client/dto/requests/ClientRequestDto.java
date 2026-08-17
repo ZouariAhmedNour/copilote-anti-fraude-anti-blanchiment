@@ -65,4 +65,9 @@ public class ClientRequestDto {
     @DecimalMax("100.0")
     @Schema(description = "Risk score between 0 and 100", example = "25.50")
     private BigDecimal riskScore;
+
+    @NotBlank
+    @Size(min = 8, max = 100, message = "Password must be between 8 and 100 characters")
+    @Schema(description = "Initial password for the client's Keycloak account", example = "StrongPassw0rd!")
+    private String password;
 }

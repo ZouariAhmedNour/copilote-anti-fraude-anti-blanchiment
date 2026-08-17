@@ -72,6 +72,10 @@ public class Client {
     @Column(name = "risk_score", nullable = false, precision = 5, scale = 2)
     private BigDecimal riskScore;
 
+    @NotBlank
+    @Column(name = "keycloak_id", nullable = false, unique = true, updatable = false, length = 36)
+    private String keycloakId;
+
     @PrePersist
     protected void onCreate() {
         this.creationDate = LocalDate.now();
