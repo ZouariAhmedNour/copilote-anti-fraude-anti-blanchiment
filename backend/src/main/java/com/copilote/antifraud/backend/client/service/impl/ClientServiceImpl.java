@@ -6,6 +6,7 @@ import com.copilote.antifraud.backend.client.exception.DuplicateResourceExceptio
 import com.copilote.antifraud.backend.client.exception.ResourceNotFoundException;
 import com.copilote.antifraud.backend.client.models.Client;
 import com.copilote.antifraud.backend.client.repository.ClientRepository;
+import com.copilote.antifraud.backend.client.security.KeycloakUserService;
 import com.copilote.antifraud.backend.client.service.ClientService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClientServiceImpl implements ClientService {
 
     private final ClientRepository clientRepository;
+    private final KeycloakUserService keycloakUserService;
 
     @Override
     public ClientResponseDto createClient(ClientRequestDto requestDto) {
@@ -29,9 +31,32 @@ public class ClientServiceImpl implements ClientService {
             throw new DuplicateResourceException("A client with identity number '" + requestDto.getIdentityNumber() + "' already exists");
         }
 
-        Client client = toEntity(requestDto);
-        Client saved = clientRepository.save(client);
-        return toResponseDto(saved);
+        // 1. Cree le compte Keycloak (identite + mot de passe)
+        String keycloakId = keycloakUserService.createUser(
+                requestDto.getEmail(),
+                requestDto.getFirstName(),
+                requestDto.getLastName(),
+                requestDto.getPassword()
+        );
+
+        // 2. Assigne le role CLIENT — tout client cree via cet endpoint est un utilisateur final
+        try {
+            keycloakUserService.assignRealmRole(keycloakId, "CLIENT");
+        } catch (RuntimeException ex) {
+            keycloakUserService.deleteUser(keycloakId);
+            throw ex;
+        }
+
+        // 3. Construit et sauvegarde l'entite, avec rollback Keycloak si la DB echoue
+        try {
+            Client client = toEntity(requestDto);
+            client.setKeycloakId(keycloakId);
+            Client saved = clientRepository.save(client);
+            return toResponseDto(saved);
+        } catch (RuntimeException ex) {
+            keycloakUserService.deleteUser(keycloakId);
+            throw ex;
+        }
     }
 
     @Override
@@ -79,6 +104,7 @@ public class ClientServiceImpl implements ClientService {
     public void deleteClient(Long id) {
         Client client = findClientOrThrow(id);
         clientRepository.delete(client);
+        keycloakUserService.deleteUser(client.getKeycloakId());
     }
 
     private Client findClientOrThrow(Long id) {
@@ -98,7 +124,7 @@ public class ClientServiceImpl implements ClientService {
                 .address(dto.getAddress())
                 .phoneNumber(dto.getPhoneNumber())
                 .email(dto.getEmail())
-                .status(dto.getStatus()) // peut être null -> géré par @PrePersist
+                .status(dto.getStatus())
                 .riskScore(dto.getRiskScore())
                 .build();
     }
