@@ -5,6 +5,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 import AppText from "../../../common/components/AppText";
 import { colors } from "../../../common/theme/colors";
@@ -54,12 +55,11 @@ export default function PasswordInput({
           onPress={() => setVisible((value) => !value)}
           hitSlop={10}
         >
-          <AppText
-            variant="label"
-            color={colors.primary}
-          >
-            {visible ? "Masquer" : "Afficher"}
-          </AppText>
+          <Ionicons
+            name={visible ? "eye-off-outline" : "eye-outline"}
+            size={22}
+            color={colors.muted}
+          />
         </Pressable>
       </View>
 

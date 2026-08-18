@@ -30,7 +30,7 @@ export const authStyles = StyleSheet.create({
 
   forgotPassword: {
     alignSelf: "flex-end",
-    marginTop: -spacing.sm,
+    marginTop: spacing.sm,
     marginBottom: spacing.xxl,
   },
 
