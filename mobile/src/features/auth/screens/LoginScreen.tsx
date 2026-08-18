@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 
 import AppButton from "../../../common/components/AppButton";
 import AppInput from "../../../common/components/AppInput";
@@ -12,36 +13,45 @@ import AppText from "../../../common/components/AppText";
 
 import AuthHeader from "../components/AuthHeader";
 import PasswordInput from "../components/PasswordInput";
+import { useLogin } from "../hooks/useLogin";
 
 import { authStyles } from "../styles/authStyles";
 
 export default function LoginScreen() {
-  const [login, setLogin] = useState("");
+  const navigation = useNavigation();
+  const { login, loading, error } = useLogin();
+
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const [loginError, setLoginError] =
-    useState<string | undefined>();
-
-  const [passwordError, setPasswordError] =
-    useState<string | undefined>();
+  const [emailError, setEmailError] = useState<string | undefined>();
+  const [passwordError, setPasswordError] = useState<string | undefined>();
 
   const handleLogin = async () => {
-    setLoginError(undefined);
+    setEmailError(undefined);
     setPasswordError(undefined);
 
-    if (!login.trim()) {
-      setLoginError("Veuillez saisir votre login.");
+    if (!email.trim()) {
+      setEmailError("Veuillez saisir votre email.");
       return;
     }
 
     if (!password.trim()) {
-      setPasswordError(
-        "Veuillez saisir votre mot de passe."
-      );
+      setPasswordError("Veuillez saisir votre mot de passe.");
       return;
     }
 
-    // Ici nous brancherons Keycloak.
+    console.log("➡️ [Login] Tentative de connexion pour:", email);
+
+    const success = await login(email.trim(), password);
+
+    if (success) {
+      console.log("✅ [Login] Connexion réussie, redirection vers Home");
+      // @ts-expect-error navigation typing à affiner avec RootStackParamList
+      navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+    } else {
+      console.log("❌ [Login] Échec de connexion");
+    }
   };
 
   const handleForgotPassword = () => {
@@ -51,11 +61,7 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       style={authStyles.screen}
-      behavior={
-        Platform.OS === "ios"
-          ? "padding"
-          : undefined
-      }
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
         contentContainerStyle={authStyles.content}
@@ -68,14 +74,15 @@ export default function LoginScreen() {
         />
 
         <AppInput
-          label="Login"
-          placeholder="Entrez votre login"
-          value={login}
-          onChangeText={setLogin}
+          label="Email"
+          placeholder="Entrez votre email"
+          value={email}
+          onChangeText={setEmail}
           autoCapitalize="none"
           autoCorrect={false}
+          keyboardType="email-address"
           containerStyle={authStyles.field}
-          error={loginError}
+          error={emailError}
         />
 
         <PasswordInput
@@ -84,21 +91,25 @@ export default function LoginScreen() {
           error={passwordError}
         />
 
+        {error && (
+          <AppText variant="muted" style={{ color: "red", marginTop: 8 }}>
+            {error}
+          </AppText>
+        )}
+
         <Pressable
           style={authStyles.forgotPassword}
           onPress={handleForgotPassword}
         >
-          <AppText
-            variant="label"
-            color="#1C2D5A"
-          >
+          <AppText variant="label" color="#1C2D5A">
             Mot de passe oublié ?
           </AppText>
         </Pressable>
 
         <AppButton
-          title="Se connecter"
+          title={loading ? "Connexion..." : "Se connecter"}
           onPress={handleLogin}
+          disabled={loading}
           style={authStyles.loginButton}
         />
       </ScrollView>
