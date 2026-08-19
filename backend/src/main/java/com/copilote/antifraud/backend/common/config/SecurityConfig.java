@@ -1,4 +1,4 @@
-package com.copilote.antifraud.backend.auth.config;
+package com.copilote.antifraud.backend.common.config;
 
 import com.copilote.antifraud.backend.auth.security.JwtAuthenticationConverter;
 

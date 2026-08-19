@@ -24,7 +24,7 @@ public class AuthController {
     @PostMapping("/login")
     @Operation(summary = "Authenticate with email and password, returns Keycloak tokens")
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
-
+        System.out.println("DEBUG - Requête login reçue pour: " + request.getEmail());
         TokenResponse response = authService.login(request);
 
         return ResponseEntity.ok(response);

@@ -1,22 +1,30 @@
 package com.copilote.antifraud.backend.beneficiary.service;
 
-import com.copilote.antifraud.backend.beneficiary.dto.request.CreateBeneficiaryRequest;
-import com.copilote.antifraud.backend.beneficiary.dto.request.UpdateBeneficiaryRequest;
-import com.copilote.antifraud.backend.beneficiary.dto.response.BeneficiaryResponse;
+import com.copilote.antifraud.backend.beneficiary.dto.requests.BeneficiaryRequestDto;
+import com.copilote.antifraud.backend.beneficiary.dto.responses.BeneficiaryResponseDto;
+import com.copilote.antifraud.backend.beneficiary.enums.BeneficiaryStatus;
+import com.copilote.antifraud.backend.beneficiary.models.Beneficiary;
+import com.copilote.antifraud.backend.client.models.Client;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface BeneficiaryService {
 
-    BeneficiaryResponse create(CreateBeneficiaryRequest request);
+    BeneficiaryResponseDto addBeneficiary(BeneficiaryRequestDto requestDto);
 
-    BeneficiaryResponse getById(Long id);
+    BeneficiaryResponseDto getBeneficiaryById(Long id);
 
-    Page<BeneficiaryResponse> getByAccount(Long accountId, Pageable pageable);
+    Page<BeneficiaryResponseDto> getBeneficiariesByOwner(Long ownerClientId, Pageable pageable);
 
-    Page<BeneficiaryResponse> getAll(Pageable pageable);
+    Page<BeneficiaryResponseDto> getUsualBeneficiaries(Long ownerClientId, Pageable pageable);
 
-    BeneficiaryResponse update(Long id, UpdateBeneficiaryRequest request);
+    Page<BeneficiaryResponseDto> getNewBeneficiaries(Long ownerClientId, Pageable pageable);
 
-    void delete(Long id);
+    BeneficiaryResponseDto updateStatus(Long id, BeneficiaryStatus status);
+
+    void deleteBeneficiary(Long id);
+
+    Beneficiary resolveForTransaction(Client owner, String rib, String country, String fullName, String bankName);
+
+    void registerUsage(Beneficiary beneficiary);
 }
