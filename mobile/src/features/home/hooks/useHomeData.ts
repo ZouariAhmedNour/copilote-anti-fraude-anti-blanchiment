@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getCurrentClient, getClientAccounts, Client, Account } from "../services/homeApi";
+import { getCurrentClient, getClientAccounts, Client, Account } from "../api/homeApi";
 import { getErrorMessage } from "../../../common/utils/errorHandler";
 
 export function useHomeData() {
