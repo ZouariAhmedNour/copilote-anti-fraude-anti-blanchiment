@@ -1,16 +1,19 @@
 package com.copilote.antifraud.backend.user.service.impl;
 
+import com.copilote.antifraud.backend.auth.security.CurrentUser;
+import com.copilote.antifraud.backend.auth.service.KeycloakAdminService;
 import com.copilote.antifraud.backend.user.dto.CreateUserRequest;
 import com.copilote.antifraud.backend.user.dto.UpdateUserRequest;
 import com.copilote.antifraud.backend.user.dto.UserResponse;
 import com.copilote.antifraud.backend.user.entity.User;
 import com.copilote.antifraud.backend.user.exception.EmailAlreadyExistsException;
-import com.copilote.antifraud.backend.user.exception.KeycloakUserAlreadyLinkedException;
 import com.copilote.antifraud.backend.user.exception.UserNotFoundException;
 import com.copilote.antifraud.backend.user.repository.UserRepository;
 import com.copilote.antifraud.backend.user.service.UserService;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,6 +24,7 @@ import java.util.UUID;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
+    private final KeycloakAdminService keycloakAdminService;
 
 
     @Override
@@ -30,18 +34,17 @@ public class UserServiceImpl implements UserService {
             throw new EmailAlreadyExistsException(request.getEmail());
         }
 
-        if (userRepository.existsByKeycloakUserId(request.getKeycloakUserId())) {
-            throw new KeycloakUserAlreadyLinkedException(request.getKeycloakUserId());
-        }
+        UUID keycloakUserId = keycloakAdminService.createKeycloakUser(request);
 
         User user = new User();
 
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setEmail(request.getEmail());
-        user.setKeycloakUserId(request.getKeycloakUserId());
+        user.setKeycloakUserId(keycloakUserId);
         user.setPhone(request.getPhone());
         user.setRole(request.getRole());
+        user.setCreatedBy(currentUserEmail());
 
         User savedUser = userRepository.save(user);
 
@@ -99,6 +102,15 @@ public class UserServiceImpl implements UserService {
     }
 
 
+    private String currentUserEmail() {
+
+        Jwt jwt = (Jwt) SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getPrincipal();
+
+        return CurrentUser.from(jwt).email();
+    }
+
     private UserResponse toResponse(User user) {
 
         return UserResponse.builder()
@@ -110,9 +122,11 @@ public class UserServiceImpl implements UserService {
                 .phone(user.getPhone())
                 .role(user.getRole())
                 .status(user.getStatus())
+                .createdBy(user.getCreatedBy())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .lastLogin(user.getLastLogin())
                 .build();
     }
+
 }

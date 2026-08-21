@@ -26,7 +26,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR')")
 @Tag(
         name = "User Management",
         description = "APIs for managing application users"
@@ -39,10 +38,10 @@ public class UserController {
     @Operation(
             summary = "Create a new user",
             description = """
-                    Creates a new user in the system.
+                    Creates a new user in Keycloak and in the system.
 
+                    Only a SUPER_ADMIN can create internal users.
                     The email address must be unique.
-                    The user role can be ADMIN or ANALYST.
                     The user status is automatically set to ACTIVE
                     when no status is provided.
                     """
@@ -61,6 +60,7 @@ public class UserController {
                     description = "Email already exists"
             )
     })
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping
     public ResponseEntity<UserResponse> createUser(
             @Valid @RequestBody CreateUserRequest request
@@ -85,6 +85,7 @@ public class UserController {
                     description = "Users successfully retrieved"
             )
     })
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'SUPERVISOR')")
     @GetMapping
     public ResponseEntity<List<UserResponse>> getAllUsers() {
 
@@ -108,6 +109,7 @@ public class UserController {
                     description = "User not found"
             )
     })
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'SUPERVISOR')")
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(
 
@@ -151,6 +153,7 @@ public class UserController {
                     description = "Email already exists"
             )
     })
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
 
@@ -184,6 +187,7 @@ public class UserController {
                     description = "User not found"
             )
     })
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(
 

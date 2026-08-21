@@ -36,6 +36,9 @@ public class User {
     @Column(length = 30)
     private String phone;
 
+    @Column(name = "created_by", length = 150)
+    private String createdBy;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role;

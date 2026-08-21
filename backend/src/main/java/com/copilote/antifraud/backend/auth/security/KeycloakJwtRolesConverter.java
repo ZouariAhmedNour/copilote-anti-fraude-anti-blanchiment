@@ -15,6 +15,9 @@ import java.util.stream.Collectors;
  * Extrait les realm roles Keycloak (claim "realm_access.roles") du JWT
  * et les transforme en GrantedAuthority Spring Security, préfixées "ROLE_".
  */
+
+
+
 @Component
 public class KeycloakJwtRolesConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
 
