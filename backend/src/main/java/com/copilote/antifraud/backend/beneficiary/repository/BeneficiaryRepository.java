@@ -1,6 +1,6 @@
 package com.copilote.antifraud.backend.beneficiary.repository;
 
-import com.copilote.antifraud.backend.beneficiary.models.Beneficiary;
+import com.copilote.antifraud.backend.beneficiary.entity.Beneficiary;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
