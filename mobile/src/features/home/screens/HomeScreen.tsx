@@ -10,10 +10,12 @@ import BalanceCard from "../components/BalanceCard";
 import NewTransactionButton from "../components/NewTransactionButton";
 import LogoutButton from "../components/LogoutButton";
 import { useHomeData } from "../hooks/useHomeData";
+import TransactionHistoryList from "../components/TransactionHistoryList";
+import { useTransactionHistory } from "../hooks/useTransactionHistory";
 
 export default function HomeScreen() {
   const { client, account, loading, error, refetch } = useHomeData();
-
+const { transactions } = useTransactionHistory(account?.id);
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -34,6 +36,10 @@ export default function HomeScreen() {
         )}
 
         <BalanceCard accountNumber={account?.accountNumber} balance={account?.balance} />
+
+        <View >
+          <TransactionHistoryList transactions={transactions??[]} />
+        </View>
       </ScrollView>
 
       <NewTransactionButton />
