@@ -1,17 +1,17 @@
 package com.copilote.antifraud.backend.beneficiary.entity;
 
-import com.copilote.antifraud.backend.account.models.Account;
 import com.copilote.antifraud.backend.beneficiary.enums.BeneficiaryStatus;
+import com.copilote.antifraud.backend.beneficiary.enums.BeneficiaryType;
+import com.copilote.antifraud.backend.client.models.Client;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "beneficiary")
+@Table(name = "beneficiary", uniqueConstraints = @UniqueConstraint(name = "uq_beneficiary_owner_rib", columnNames = {"owner_id", "rib"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,53 +19,90 @@ import java.time.LocalDateTime;
 @Builder
 public class Beneficiary {
 
+    public static final int USUAL_USAGE_THRESHOLD = 3;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Beneficiary name is required")
+    @NotNull(message = "Owner client is required")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id", nullable = false, updatable = false)
+    private Client owner;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "linked_client_id")
+    private Client linkedClient;
+
+    @NotBlank(message = "RIB is required")
+    @Size(max = 20, message = "RIB must not exceed 20 characters")
+    @Column(name = "rib", nullable = false, length = 20)
+    private String rib;
+
+    @NotBlank(message = "Full name is required")
     @Size(max = 150)
-    @Column(name = "name", nullable = false, length = 150)
-    private String name;
+    @Column(name = "full_name", nullable = false, length = 150)
+    private String fullName;
 
-    @Size(max = 20)
-    @Column(name = "account_number", length = 20)
-    private String accountNumber;
-
-    @Size(max = 34, message = "IBAN must not exceed 34 characters")
-    @Column(name = "iban", length = 34)
-    private String iban;
+    @NotBlank(message = "Country is required")
+    @Size(max = 100)
+    @Column(name = "country", nullable = false, length = 100)
+    private String country;
 
     @Size(max = 150)
     @Column(name = "bank_name", length = 150)
     private String bankName;
 
-    @Size(max = 100)
-    @Column(name = "country", length = 100)
-    private String country;
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", nullable = false, length = 20)
+    private BeneficiaryType type;
 
-    @Size(max = 11, message = "SWIFT/BIC must be 8 or 11 characters")
-    @Column(name = "swift_bic", length = 11)
-    private String swiftBic;
-
-    @NotNull(message = "Status is required")
+    @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private BeneficiaryStatus status;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    @Column(name = "usage_count", nullable = false)
+    private Integer usageCount;
 
-    @NotNull(message = "Account is required")
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "account_id", nullable = false, updatable = false)
-    private Account account;
+    @Column(name = "usual", nullable = false)
+    private Boolean usual;
+
+    @Column(name = "first_used_at")
+    private LocalDateTime firstUsedAt;
+
+    @Column(name = "last_used_at")
+    private LocalDateTime lastUsedAt;
+
+    @Column(name = "creation_date", nullable = false, updatable = false)
+    private LocalDate creationDate;
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        this.creationDate = LocalDate.now();
         if (this.status == null) {
             this.status = BeneficiaryStatus.ACTIVE;
         }
+        if (this.usageCount == null) {
+            this.usageCount = 0;
+        }
+        if (this.usual == null) {
+            this.usual = false;
+        }
+    }
+
+    public void registerSuccessfulUsage() {
+        LocalDateTime now = LocalDateTime.now();
+        this.usageCount = this.usageCount + 1;
+        if (this.firstUsedAt == null) {
+            this.firstUsedAt = now;
+        }
+        this.lastUsedAt = now;
+        this.usual = this.usageCount >= USUAL_USAGE_THRESHOLD;
+    }
+
+    public boolean isBrandNew() {
+        return this.usageCount == null || this.usageCount == 0;
     }
 }

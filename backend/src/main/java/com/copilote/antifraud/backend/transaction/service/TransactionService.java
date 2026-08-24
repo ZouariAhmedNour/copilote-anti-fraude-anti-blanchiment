@@ -1,26 +1,51 @@
 package com.copilote.antifraud.backend.transaction.service;
 
-import com.copilote.antifraud.backend.transaction.dto.request.CreateTransactionRequest;
-import com.copilote.antifraud.backend.transaction.dto.request.UpdateTransactionRequest;
-import com.copilote.antifraud.backend.transaction.dto.response.TransactionResponse;
+import com.copilote.antifraud.backend.transaction.dto.request.TransactionRequestDto;
+import com.copilote.antifraud.backend.transaction.dto.response.TransactionResponseDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface TransactionService {
 
-    TransactionResponse create(CreateTransactionRequest request);
+    TransactionResponseDto createTransaction(
+            TransactionRequestDto requestDto
+    );
 
-    TransactionResponse getById(Long id);
+    TransactionResponseDto getTransactionById(
+            Long id
+    );
 
-    TransactionResponse getByReference(String reference);
+    TransactionResponseDto getTransactionByReference(
+            String reference
+    );
 
-    Page<TransactionResponse> getAll(Pageable pageable);
+    Page<TransactionResponseDto> getAllTransactions(
+            Pageable pageable
+    );
 
-    Page<TransactionResponse> getByClient(Long clientId, Pageable pageable);
+    Page<TransactionResponseDto> getTransactionsByAccount(
+            Long accountId,
+            Pageable pageable
+    );
 
-    Page<TransactionResponse> getByAccount(Long accountId, Pageable pageable);
+    Page<TransactionResponseDto> getTransactionsByClient(
+            Long clientId,
+            Pageable pageable
+    );
 
-    TransactionResponse update(Long id, UpdateTransactionRequest request);
+    Page<TransactionResponseDto> getTransactionsByBeneficiary(
+            Long beneficiaryId,
+            Pageable pageable
+    );
 
-    void delete(Long id);
+    void deleteTransaction(Long id);
+
+    void assertAccountOwnedBy(Long accountId, java.util.UUID keycloakUserId);
+
+    Page<TransactionResponseDto> getTransactionsReceivedByAccount(
+            Long accountId,
+            Pageable pageable
+    );
+
+
 }

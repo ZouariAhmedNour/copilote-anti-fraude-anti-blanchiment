@@ -1,71 +1,265 @@
 package com.copilote.antifraud.backend.transaction.controller;
 
-import com.copilote.antifraud.backend.transaction.dto.request.CreateTransactionRequest;
-import com.copilote.antifraud.backend.transaction.dto.request.UpdateTransactionRequest;
-import com.copilote.antifraud.backend.transaction.dto.response.TransactionResponse;
+import com.copilote.antifraud.backend.auth.security.CurrentUser;
+import com.copilote.antifraud.backend.transaction.dto.request.TransactionRequestDto;
+import com.copilote.antifraud.backend.transaction.dto.response.TransactionResponseDto;
 import com.copilote.antifraud.backend.transaction.service.TransactionService;
+
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.security.access.prepost.PreAuthorize;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/transactions")
+@RequestMapping("/api/v1/transactions")
 @RequiredArgsConstructor
 public class TransactionController {
 
+
     private final TransactionService transactionService;
 
+
+    // ============================================================
+    // CREATE
+    // ============================================================
+
     @PostMapping
-    @PreAuthorize("hasAnyRole('ANALYST', 'ADMIN')")
-    public ResponseEntity<TransactionResponse> create(@Valid @RequestBody CreateTransactionRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(transactionService.create(request));
+    @PreAuthorize("hasAnyRole('CLIENT','ANALYST', 'ADMIN')")
+    public ResponseEntity<TransactionResponseDto> create(
+            @Valid @RequestBody TransactionRequestDto request,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+
+        CurrentUser me = CurrentUser.from(jwt);
+
+        // Un CLIENT ne peut débiter que ses propres comptes.
+        // Les rôles internes gardent la main sur n'importe quel compte.
+        boolean privileged =
+                me.roles().contains("ANALYST")
+                        || me.roles().contains("ADMIN");
+
+        if (!privileged) {
+            transactionService.assertAccountOwnedBy(
+                    request.getSourceAccountId(),
+                    me.keycloakUserId()
+            );
+        }
+
+        TransactionResponseDto response =
+                transactionService.createTransaction(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
     }
+
+
+    // ============================================================
+    // GET BY ID
+    // ============================================================
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ANALYST', 'ADMIN', 'AUDITOR', 'SUPERVISOR', 'COMPLIANCE_OFFICER')")
-    public ResponseEntity<TransactionResponse> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(transactionService.getById(id));
+    @PreAuthorize(
+            "hasAnyRole(" +
+                    "'ANALYST'," +
+                    "'ADMIN'," +
+                    "'AUDITOR'," +
+                    "'SUPERVISOR'," +
+                    "'COMPLIANCE_OFFICER'" +
+                    ")"
+    )
+    public ResponseEntity<TransactionResponseDto> getById(
+            @PathVariable Long id
+    ) {
+
+        return ResponseEntity.ok(
+                transactionService
+                        .getTransactionById(id)
+        );
     }
+
+
+    // ============================================================
+    // GET BY REFERENCE
+    // ============================================================
 
     @GetMapping("/reference/{reference}")
-    @PreAuthorize("hasAnyRole('ANALYST', 'ADMIN', 'AUDITOR', 'SUPERVISOR', 'COMPLIANCE_OFFICER')")
-    public ResponseEntity<TransactionResponse> getByReference(@PathVariable String reference) {
-        return ResponseEntity.ok(transactionService.getByReference(reference));
+    @PreAuthorize(
+            "hasAnyRole(" +
+                    "'ANALYST'," +
+                    "'ADMIN'," +
+                    "'AUDITOR'," +
+                    "'SUPERVISOR'," +
+                    "'COMPLIANCE_OFFICER'" +
+                    ")"
+    )
+    public ResponseEntity<TransactionResponseDto> getByReference(
+            @PathVariable String reference
+    ) {
+
+        return ResponseEntity.ok(
+                transactionService
+                        .getTransactionByReference(reference)
+        );
     }
+
+
+    // ============================================================
+    // GET ALL
+    // ============================================================
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ANALYST', 'ADMIN', 'AUDITOR', 'SUPERVISOR', 'COMPLIANCE_OFFICER')")
-    public ResponseEntity<Page<TransactionResponse>> getAll(Pageable pageable) {
-        return ResponseEntity.ok(transactionService.getAll(pageable));
+    @PreAuthorize(
+            "hasAnyRole(" +
+                    "'ANALYST'," +
+                    "'ADMIN'," +
+                    "'AUDITOR'," +
+                    "'SUPERVISOR'," +
+                    "'COMPLIANCE_OFFICER'" +
+                    ")"
+    )
+    public ResponseEntity<Page<TransactionResponseDto>> getAll(
+            Pageable pageable
+    ) {
+
+        return ResponseEntity.ok(
+                transactionService
+                        .getAllTransactions(pageable)
+        );
     }
+
+
+    // ============================================================
+    // GET BY CLIENT
+    // ============================================================
 
     @GetMapping("/client/{clientId}")
-    @PreAuthorize("hasAnyRole('ANALYST', 'ADMIN', 'AUDITOR', 'SUPERVISOR', 'COMPLIANCE_OFFICER')")
-    public ResponseEntity<Page<TransactionResponse>> getByClient(@PathVariable Long clientId, Pageable pageable) {
-        return ResponseEntity.ok(transactionService.getByClient(clientId, pageable));
+    @PreAuthorize(
+            "hasAnyRole(" +
+                    "'ANALYST'," +
+                    "'ADMIN'," +
+                    "'AUDITOR'," +
+                    "'SUPERVISOR'," +
+                    "'COMPLIANCE_OFFICER'" +
+                    ")"
+    )
+    public ResponseEntity<Page<TransactionResponseDto>> getByClient(
+            @PathVariable Long clientId,
+            Pageable pageable
+    ) {
+
+        return ResponseEntity.ok(
+                transactionService
+                        .getTransactionsByClient(
+                                clientId,
+                                pageable
+                        )
+        );
     }
+
+
+    // ============================================================
+    // GET BY ACCOUNT
+    // ============================================================
 
     @GetMapping("/account/{accountId}")
-    @PreAuthorize("hasAnyRole('ANALYST', 'ADMIN', 'AUDITOR', 'SUPERVISOR', 'COMPLIANCE_OFFICER')")
-    public ResponseEntity<Page<TransactionResponse>> getByAccount(@PathVariable Long accountId, Pageable pageable) {
-        return ResponseEntity.ok(transactionService.getByAccount(accountId, pageable));
+    @PreAuthorize(
+            "hasAnyRole(" +
+                    "'CLIENT'," +
+                    "'ANALYST'," +
+                    "'ADMIN'," +
+                    "'AUDITOR'," +
+                    "'SUPERVISOR'," +
+                    "'COMPLIANCE_OFFICER'" +
+                    ")"
+    )
+    public ResponseEntity<Page<TransactionResponseDto>> getByAccount(
+            @PathVariable Long accountId,
+            Pageable pageable
+    ) {
+
+        return ResponseEntity.ok(
+                transactionService
+                        .getTransactionsByAccount(
+                                accountId,
+                                pageable
+                        )
+        );
     }
 
-    @PatchMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ANALYST', 'ADMIN', 'SUPERVISOR')")
-    public ResponseEntity<TransactionResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateTransactionRequest request) {
-        return ResponseEntity.ok(transactionService.update(id, request));
+
+    // ============================================================
+    // GET BY BENEFICIARY
+    // ============================================================
+
+    @GetMapping("/beneficiary/{beneficiaryId}")
+    @PreAuthorize(
+            "hasAnyRole(" +
+                    "'ANALYST'," +
+                    "'ADMIN'," +
+                    "'AUDITOR'," +
+                    "'SUPERVISOR'," +
+                    "'COMPLIANCE_OFFICER'" +
+                    ")"
+    )
+    public ResponseEntity<Page<TransactionResponseDto>> getByBeneficiary(
+            @PathVariable Long beneficiaryId,
+            Pageable pageable
+    ) {
+
+        return ResponseEntity.ok(
+                transactionService
+                        .getTransactionsByBeneficiary(
+                                beneficiaryId,
+                                pageable
+                        )
+        );
     }
+
+
+
+
+    // ============================================================
+    // DELETE
+    // ============================================================
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        transactionService.delete(id);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id
+    ) {
+
+        transactionService.deleteTransaction(id);
+
+        return ResponseEntity
+                .noContent()
+                .build();
+    }
+
+    @GetMapping("/account/{accountId}/received")
+    @PreAuthorize("hasAnyRole('CLIENT', 'ANALYST', 'ADMIN')")
+    public ResponseEntity<Page<TransactionResponseDto>> getReceivedByAccount(
+            @PathVariable Long accountId,
+            Pageable pageable
+    ) {
+
+        return ResponseEntity.ok(
+                transactionService
+                        .getTransactionsReceivedByAccount(
+                                accountId,
+                                pageable
+                        )
+        );
     }
 }
