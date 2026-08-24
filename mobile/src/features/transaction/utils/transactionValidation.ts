@@ -6,22 +6,8 @@ import {
 } from '../types/transaction.types';
 
 import {
-  isTunisia,
+  isInternationalTransaction,
 } from './transactionHelpers';
-
-/**
- * Détermine si la transaction est internationale
- */
-export function isInternationalTransaction(
-  country: string,
-): boolean {
-
-  if (!country?.trim()) {
-    return false;
-  }
-
-  return !isTunisia(country);
-}
 
 /**
  * Validation du formulaire
@@ -282,7 +268,10 @@ export function buildTransactionRequest(
     motif:
       form.motif.trim(),
 
-    type:
-      form.type,
+     // Un pays étranger force le type INTERNATIONAL, sinon le backend
+    // ne traiterait pas la transaction comme telle malgré le SWIFT exigé
+    type: isInternationalTransaction(form.beneficiaryCountry)
+      ? 'INTERNATIONAL'
+      : form.type,
   };
 }

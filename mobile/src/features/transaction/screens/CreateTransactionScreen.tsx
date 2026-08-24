@@ -33,9 +33,6 @@ import {
   useTransactionForm,
 } from '../hooks/useTransactionForm';
 
-import {
-  useCreateTransaction,
-} from '../hooks/useCreateTransaction';
 
 import {
   Account,
@@ -118,57 +115,25 @@ export default function CreateTransactionScreen({
     buildRequest,
   } = transactionForm;
 
-  /**
-   * Mutation
-   */
-  const createTransaction =
-    useCreateTransaction();
+  const handleContinue = () => {
 
-  /**
-   * Submit
-   */
-  const handleContinue =
-    async () => {
+    if (!validate()) {
+      return;
+    }
 
-      const valid =
-        validate();
+    try {
+      navigation.navigate('TransactionConfirmation', {
+        request: buildRequest(),
+        accountNumber: selectedAccount?.accountNumber ?? '',
+      });
 
-      if (!valid) {
-        return;
-      }
-
-      try {
-
-        const request =
-          buildRequest();
-
-        const transaction =
-          await createTransaction.mutateAsync(
-            request,
-          );
-
-        navigation.navigate(
-          'TransactionConfirmation',
-          {
-            transaction,
-          },
-        );
-
-      } catch (error: any) {
-
-        console.log(
-          'ERREUR TRANSACTION :',
-          error,
-        );
-
-        Alert.alert(
-          'Erreur',
-          error?.message ??
-            'Impossible de créer la transaction.',
-        );
-      }
-    };
-
+    } catch (error: any) {
+      Alert.alert(
+        'Erreur',
+        error?.message ?? 'Formulaire incomplet.',
+      );
+    }
+  };
   /**
    * Loading comptes
    */
@@ -945,38 +910,12 @@ export default function CreateTransactionScreen({
         {/* ====================================================== */}
 
         <Pressable
-          onPress={
-            handleContinue
-          }
-          disabled={
-            createTransaction.isPending
-          }
-          style={[
-            styles.button,
-
-            createTransaction.isPending &&
-              styles.buttonDisabled,
-          ]}
+          onPress={handleContinue}
+          style={styles.button}
         >
-
-          {createTransaction.isPending ? (
-
-            <ActivityIndicator
-              color={colors.white}
-            />
-
-          ) : (
-
-            <AppText
-              style={
-                styles.buttonText
-              }
-            >
-              Continuer
-            </AppText>
-
-          )}
-
+          <AppText style={styles.buttonText}>
+            Continuer
+          </AppText>
         </Pressable>
 
         <View

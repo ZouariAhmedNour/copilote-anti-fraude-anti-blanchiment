@@ -1,26 +1,25 @@
-import {
-  useMutation,
-} from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   TransactionRequest,
   TransactionResponse,
 } from '../types/transaction.types';
 
-import {
-  transactionService,
-} from '../api/transactionApi';
+import { transactionService } from '../api/transactionApi';
 
 export function useCreateTransaction() {
 
-  return useMutation<
-    TransactionResponse,
-    Error,
-    TransactionRequest
-  >({
+  const queryClient = useQueryClient();
 
-    mutationFn:
-      transactionService.createTransaction,
+  return useMutation<TransactionResponse, Error, TransactionRequest>({
 
+    // Fonction fléchée : évite toute perte de contexte sur l'objet service
+    mutationFn: (request) => transactionService.createTransaction(request),
+
+    onSuccess: () => {
+      // Le solde et l'historique sont devenus périmés
+      queryClient.invalidateQueries({ queryKey: ['transaction', 'my-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions', 'history'] });
+    },
   });
 }

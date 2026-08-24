@@ -2,7 +2,6 @@ import {
   Account,
   AccountCurrency,
   TransactionFormData,
-  TransactionRequest,
   TransactionType,
 } from '../types/transaction.types';
 
@@ -162,61 +161,3 @@ export function isValidSwift(
   );
 }
 
-/**
- * Construction du payload envoyé au backend
- */
-export function buildTransactionRequest(
-  form: TransactionFormData,
-): TransactionRequest {
-  if (form.sourceAccountId === null) {
-    throw new Error(
-      'Aucun compte source sélectionné.',
-    );
-  }
-
-  if (!form.currency) {
-    throw new Error(
-      'Aucune devise sélectionnée.',
-    );
-  }
-
-  const international =
-    isInternationalTransaction(
-      form.beneficiaryCountry,
-    );
-
-  return {
-    sourceAccountId:
-      form.sourceAccountId,
-
-    beneficiaryRib:
-      form.beneficiaryRib.trim(),
-
-    beneficiaryCountry:
-      form.beneficiaryCountry.trim(),
-
-    beneficiaryFullName:
-      form.beneficiaryFullName.trim(),
-
-    beneficiaryBankName:
-      form.beneficiaryBankName.trim(),
-
-    swiftCode: international
-      ? normalizeSwift(form.swiftCode)
-      : form.swiftCode.trim(),
-
-    amount: Number(
-      form.amount.replace(',', '.'),
-    ),
-
-    currency:
-      form.currency,
-
-    motif:
-      form.motif.trim(),
-
-    type: international
-      ? 'INTERNATIONAL'
-      : form.type,
-  };
-}

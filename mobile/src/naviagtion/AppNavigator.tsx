@@ -1,5 +1,9 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import {
+  TransactionRequest,
+  TransactionResponse,
+} from "../features/transaction/types/transaction.types";
 
 import LoginScreen from "../features/auth/screens/LoginScreen";
 import HomeScreen from "../features/home/screens/HomeScreen";
@@ -15,12 +19,14 @@ export type RootStackParamList = {
 
   NewTransaction: undefined;
 
+   // On transporte la REQUÊTE, pas la transaction : elle n'existe pas encore
   TransactionConfirmation: {
-    transaction: any;
+    request: TransactionRequest;
+    accountNumber: string;
   };
 
   TransactionResult: {
-    transaction: any;
+    transaction: TransactionResponse;
   };
 };
 

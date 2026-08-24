@@ -1,12 +1,16 @@
 import React from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  ActivityIndicator,
   Alert,
   ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
+
+import { useCreateTransaction } from "../hooks/useCreateTransaction";
+import { getErrorMessage } from "../../../common/utils/errorHandler";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../../naviagtion/AppNavigator";
 
@@ -20,16 +24,20 @@ export default function TransactionConfirmationScreen({
   navigation,
   route,
 }: Props) {
-  const { transaction } = route.params;
+  const { request, accountNumber } = route.params;
 
-  const handleConfirm = () => {
-    // Pour le moment, on considère la transaction comme confirmée.
-    // Si tu as une API pour créer la transaction,
-    // tu pourras faire l'appel ici.
+  const createTransaction = useCreateTransaction();
 
-    navigation.navigate("TransactionResult", {
-      transaction,
-    });
+  const handleConfirm = async () => {
+    try {
+      const transaction = await createTransaction.mutateAsync(request);
+
+      // replace : le retour ne doit pas ramener sur la confirmation
+      navigation.replace("TransactionResult", { transaction });
+
+    } catch (error) {
+      Alert.alert("Erreur", getErrorMessage(error));
+    }
   };
 
   const handleCancel = () => {
@@ -69,8 +77,14 @@ export default function TransactionConfirmationScreen({
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Détails de la transaction</Text>
 
-        {transaction &&
-          Object.entries(transaction).map(([key, value]) => (
+        <View style={styles.row}>
+          <Text style={styles.label}>Compte à débiter</Text>
+          <Text style={styles.value}>{accountNumber}</Text>
+        </View>
+
+        {Object.entries(request)
+          .filter(([key]) => key !== "sourceAccountId")
+          .map(([key, value]) => (
             <View style={styles.row} key={key}>
               <Text style={styles.label}>{formatLabel(key)}</Text>
               <Text style={styles.value}>{formatValue(value)}</Text>
@@ -80,12 +94,27 @@ export default function TransactionConfirmationScreen({
 
       {/* Buttons */}
       <View style={styles.buttonsContainer}>
-        <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
+        <TouchableOpacity
+          style={styles.cancelButton}
+          onPress={handleCancel}
+          disabled={createTransaction.isPending}
+        >
           <Text style={styles.cancelButtonText}>Annuler</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.confirmButton} onPress={handleConfirm}>
-          <Text style={styles.confirmButtonText}>Confirmer</Text>
+        <TouchableOpacity
+          style={[
+            styles.confirmButton,
+            createTransaction.isPending && { opacity: 0.6 },
+          ]}
+          onPress={handleConfirm}
+          disabled={createTransaction.isPending}
+        >
+          {createTransaction.isPending ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.confirmButtonText}>Confirmer</Text>
+          )}
         </TouchableOpacity>
       </View>
     </ScrollView>

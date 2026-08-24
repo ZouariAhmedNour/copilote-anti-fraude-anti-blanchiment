@@ -15,8 +15,7 @@ export function useTransactionAccounts() {
         'my-accounts',
       ],
 
-      queryFn:
-        transactionService.getMyAccounts,
+      queryFn: () => transactionService.getMyAccounts(),
 
       staleTime: 30 * 1000,
     });

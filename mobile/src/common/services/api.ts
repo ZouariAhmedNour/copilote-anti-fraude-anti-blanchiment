@@ -2,7 +2,7 @@ import axios from "axios";
 import { tokenStorage } from "./tokenStorage";
 
 export const api = axios.create({
-  baseURL: "http://192.168.11.138:8080/api",
+  baseURL: "http://192.168.1.105:8080/api",
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
@@ -11,9 +11,10 @@ export const api = axios.create({
 
 const AUTH_EXCLUDED_PATHS = ["/auth/login", "/auth/refresh"];
 
-// N'attache le token QUE si ce n'est pas une route d'authentification
 api.interceptors.request.use(async (config) => {
-  const isAuthEndpoint = AUTH_EXCLUDED_PATHS.some((path) => config.url?.includes(path));
+  const isAuthEndpoint = AUTH_EXCLUDED_PATHS.some((path) =>
+    config.url?.includes(path)
+  );
 
   if (!isAuthEndpoint) {
     const token = await tokenStorage.getAccessToken();
@@ -22,15 +23,19 @@ api.interceptors.request.use(async (config) => {
     }
   }
 
+  if (__DEV__) {
+    const auth = config.headers.Authorization as string | undefined;
+    console.log(
+      "➡️ [API]",
+      config.method?.toUpperCase(),
+      config.url,
+      "Auth:",
+      auth ? `${auth.slice(0, 20)}…` : "aucun"
+    );
+  }
+
   return config;
 });
-
-if (__DEV__) {
-  api.interceptors.request.use((config) => {
-    console.log("➡️ [API]", config.method?.toUpperCase(), config.url, "Auth:", config.headers.Authorization);
-    return config;
-  });
-}
 
 let isRefreshing = false;
 let pendingQueue: Array<{ resolve: (v: any) => void; reject: (e: any) => void }> = [];
