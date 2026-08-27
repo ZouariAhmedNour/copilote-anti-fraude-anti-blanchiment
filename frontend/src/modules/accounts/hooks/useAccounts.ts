@@ -9,10 +9,16 @@ export const ACCOUNT_KEYS = {
   detail: (id: number) => [...ACCOUNT_KEYS.details(), id] as const,
 }
 
-export function useAccounts(page = 0, size = 10) {
+interface UseAccountsOptions {
+  refetchInterval?: number | false | ((query: any) => number | false | undefined)
+  enabled?: boolean
+}
+
+export function useAccounts(page = 0, size = 10, options?: UseAccountsOptions) {
   return useQuery({
     queryKey: ACCOUNT_KEYS.list(page, size),
     queryFn: () => accountsApi.getAllAccounts(page, size),
+    ...options,
   })
 }
 

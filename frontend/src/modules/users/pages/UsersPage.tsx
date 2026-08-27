@@ -33,7 +33,9 @@ import type {
 import axios from 'axios'
 
 export default function UsersPage() {
-  const { data: users = [], isLoading, isError, error, refetch, isFetching } = useUsers()
+  const { data: users = [], isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = useUsers({
+    refetchInterval: 5000,
+  })
   const createUserMutation = useCreateUser()
   const updateUserMutation = useUpdateUser()
   const deleteUserMutation = useDeleteUser()
@@ -256,13 +258,32 @@ export default function UsersPage() {
         title="Gestion des Utilisateurs"
         subtitle="Contrôle des accès, rôles et synchronisation avec Keycloak IAM"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Live Indicator */}
+            <div
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border"
+              style={{
+                background: colors.successBg,
+                borderColor: `${colors.success}30`,
+                color: colors.success,
+              }}
+              title="Synchronisation automatique toutes les 5s"
+            >
+              <span className="w-2 h-2 rounded-full animate-pulse-dot" style={{ background: colors.success }} />
+              <span>En direct</span>
+              {dataUpdatedAt && (
+                <span className="text-[11px] opacity-75 font-mono">
+                  · {new Date(dataUpdatedAt).toLocaleTimeString('fr-FR')}
+                </span>
+              )}
+            </div>
+
             <Button
               variant="secondary"
               size="sm"
               onClick={() => refetch()}
               loading={isFetching}
-              title="Rafraîchir les données"
+              title="Rafraîchir manuellement"
               leftIcon={
                 <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                   <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
@@ -271,6 +292,7 @@ export default function UsersPage() {
             >
               Actualiser
             </Button>
+
             <Button
               variant="primary"
               onClick={handleOpenCreateModal}
@@ -408,29 +430,32 @@ export default function UsersPage() {
             <select
               value={selectedRole}
               onChange={(e) => setSelectedRole(e.target.value)}
-              className="input w-full sm:w-44"
+              className="input w-full sm:w-48"
               aria-label="Filtrer par rôle"
             >
-              <option value="ALL">Tous les Rôles</option>
-              {Object.entries(ROLE_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
+              <option value="ALL">Tous les Rôles ({users.length})</option>
+              {Object.entries(ROLE_LABELS).map(([key, label]) => {
+                const count = users.filter((u) => u.role === key).length
+                return (
+                  <option key={key} value={key}>
+                    {label} ({count})
+                  </option>
+                )
+              })}
             </select>
 
             {/* Filter by Status */}
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="input w-full sm:w-40"
+              className="input w-full sm:w-44"
               aria-label="Filtrer par statut"
             >
-              <option value="ALL">Tous les Statuts</option>
-              <option value="ACTIVE">Actif</option>
-              <option value="INACTIVE">Inactif</option>
-              <option value="SUSPENDED">Suspendu</option>
-              <option value="PENDING">En attente</option>
+              <option value="ALL">Tous les Statuts ({users.length})</option>
+              <option value="ACTIVE">Actif ({users.filter((u) => u.status === 'ACTIVE').length})</option>
+              <option value="INACTIVE">Inactif ({users.filter((u) => u.status === 'INACTIVE').length})</option>
+              <option value="SUSPENDED">Suspendu ({users.filter((u) => u.status === 'SUSPENDED').length})</option>
+              <option value="PENDING">En attente ({users.filter((u) => u.status === 'PENDING').length})</option>
             </select>
           </div>
         </div>

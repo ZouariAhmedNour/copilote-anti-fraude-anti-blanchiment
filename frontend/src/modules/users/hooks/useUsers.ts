@@ -7,10 +7,16 @@ export const USER_KEYS = {
   detail: (id: string) => [...USER_KEYS.details(), id] as const,
 }
 
-export function useUsers() {
+interface UseUsersOptions {
+  refetchInterval?: number | false | ((query: any) => number | false | undefined)
+  enabled?: boolean
+}
+
+export function useUsers(options?: UseUsersOptions) {
   return useQuery({
     queryKey: USER_KEYS.all,
     queryFn: () => usersApi.getAllUsers(),
+    ...options,
   })
 }
 

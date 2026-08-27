@@ -10,10 +10,16 @@ export const CLIENT_KEYS = {
   me: () => [...CLIENT_KEYS.all, 'me'] as const,
 }
 
-export function useClients(page = 0, size = 10) {
+interface UseClientsOptions {
+  refetchInterval?: number | false | ((query: any) => number | false | undefined)
+  enabled?: boolean
+}
+
+export function useClients(page = 0, size = 10, options?: UseClientsOptions) {
   return useQuery({
     queryKey: CLIENT_KEYS.list(page, size),
     queryFn: () => clientsApi.getAllClients(page, size),
+    ...options,
   })
 }
 
