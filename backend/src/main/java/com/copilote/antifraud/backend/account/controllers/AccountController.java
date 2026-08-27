@@ -4,6 +4,7 @@ import com.copilote.antifraud.backend.account.dto.requests.AccountRequestDto;
 import com.copilote.antifraud.backend.account.dto.responses.AccountResponseDto;
 import com.copilote.antifraud.backend.account.enums.AccountStatus;
 import com.copilote.antifraud.backend.account.service.AccountService;
+import com.copilote.antifraud.backend.auth.security.SecurityRoles;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -14,12 +15,14 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/accounts")
 @RequiredArgsConstructor
 @Tag(name = "Accounts", description = "Operations for managing client bank accounts")
+@PreAuthorize(SecurityRoles.SUPER_ADMIN)
 public class AccountController {
 
     private final AccountService accountService;

@@ -7,6 +7,7 @@ import com.copilote.antifraud.backend.client.exception.DuplicateResourceExceptio
 import com.copilote.antifraud.backend.client.exception.ResourceNotFoundException;
 import com.copilote.antifraud.backend.user.exception.EmailAlreadyExistsException;
 import com.copilote.antifraud.backend.user.exception.KeycloakUserAlreadyLinkedException;
+import com.copilote.antifraud.backend.user.exception.UserCreationException;
 import com.copilote.antifraud.backend.user.exception.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -163,16 +164,42 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(UserCreationException.class)
+    public ResponseEntity<ErrorResponse> handleUserCreation(
+            UserCreationException ex,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                ex.getMessage(),
+                request,
+                null
+        );
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(
+            IllegalArgumentException ex,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage(),
+                request,
+                null
+        );
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(
             Exception ex,
             HttpServletRequest request) {
 
-        ex.printStackTrace(); // temporaire, à retirer une fois le problème identifié
+        ex.printStackTrace();
 
         return buildResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                "An unexpected error occurred",
+                "An unexpected error occurred: " + ex.getMessage(),
                 request,
                 null
         );

@@ -1,37 +1,59 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import LoginPage from '@/features/auth/pages/LoginPage'
-import ProtectedRoute from '@/components/layout/ProtectedRoute'
-import { useAuth } from '@/features/auth/context/AuthContext'
+/**
+ * Step 6 — Build the actual router
+ */
+import React from 'react'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { type IRoute } from '@/types/interfaces/route'
+import { GLOBAL_ROUTES } from '@/routes/routes'
 
-function DashboardPlaceholder() {
-  const { logout } = useAuth()
-  return (
-    <div className="min-h-screen bg-[#0B1220] flex items-center justify-center">
-      <div className="text-center">
-        <p className="text-[#E8ECF3] mb-4">Connecté avec succès.</p>
-        <button onClick={logout} className="text-sm text-[#2DD4BF] underline">
-          Se déconnecter
-        </button>
+import PrivateLayout from '@/layout/PrivateLayout'
+import PublicLayout from '@/layout/PublicLayout'
+import ProtectedRoute from '@/routes/ProtectedRoute'
+
+/**
+ * Maps IRoute objects into react-router Route objects.
+ * Wraps private routes in ProtectedRoute to enforce authentication and role checks.
+ */
+const renderRoutes = (routes: IRoute[]) =>
+  routes.map((route) => ({
+    path: route.path,
+    element: route.private ? (
+      <ProtectedRoute route={route} roles={route.roles} />
+    ) : (
+      React.createElement(route.element, { name: route.name })
+    ),
+  }))
+
+export const AppRouter = createBrowserRouter([
+  {
+    path: '/',
+    element: <PrivateLayout />,
+    children: [
+      {
+        index: true,
+        element: <Navigate to="/dashboard" replace />,
+      },
+      ...renderRoutes(GLOBAL_ROUTES.PRIVATE),
+    ],
+  },
+  {
+    path: '/',
+    element: <PublicLayout />,
+    children: renderRoutes(GLOBAL_ROUTES.PUBLIC),
+  },
+  {
+    path: '/access-denied',
+    element: (
+      <div className="min-h-screen bg-[#0B1220] flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[#F87171] mb-2">Accès refusé</h1>
+          <p className="text-[#8B96AB]">Vous n'avez pas les permissions pour voir cette page.</p>
+        </div>
       </div>
-    </div>
-  )
-}
-
-export function AppRouter() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardPlaceholder />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </BrowserRouter>
-  )
-}
+    ),
+  },
+  {
+    path: '*',
+    element: <Navigate to="/login" replace />,
+  },
+])

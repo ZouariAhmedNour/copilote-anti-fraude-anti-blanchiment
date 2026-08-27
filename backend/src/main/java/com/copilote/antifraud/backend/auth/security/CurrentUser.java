@@ -20,9 +20,17 @@ public record CurrentUser(
 ) {
 
     public static CurrentUser from(Jwt jwt) {
+        UUID keycloakId = null;
+        try {
+            if (jwt.getSubject() != null) {
+                keycloakId = UUID.fromString(jwt.getSubject());
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Subject is not a valid UUID (e.g. client credentials service account)
+        }
 
         return new CurrentUser(
-                UUID.fromString(jwt.getSubject()),
+                keycloakId,
                 jwt.getClaimAsString("email"),
                 jwt.getClaimAsString("given_name"),
                 jwt.getClaimAsString("family_name"),

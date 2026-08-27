@@ -1,5 +1,6 @@
 package com.copilote.antifraud.backend.user.controller;
 
+import com.copilote.antifraud.backend.auth.security.SecurityRoles;
 import com.copilote.antifraud.backend.user.dto.CreateUserRequest;
 import com.copilote.antifraud.backend.user.dto.UpdateUserRequest;
 import com.copilote.antifraud.backend.user.dto.UserResponse;
@@ -30,6 +31,7 @@ import java.util.UUID;
         name = "User Management",
         description = "APIs for managing application users"
 )
+@PreAuthorize(SecurityRoles.SUPER_ADMIN)
 public class UserController {
 
     private final UserService userService;
@@ -60,7 +62,6 @@ public class UserController {
                     description = "Email already exists"
             )
     })
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping
     public ResponseEntity<UserResponse> createUser(
             @Valid @RequestBody CreateUserRequest request
@@ -77,7 +78,7 @@ public class UserController {
 
     @Operation(
             summary = "Get all users",
-            description = "Returns the complete list of users registered in the system."
+            description = "Returns the complete list of users registered in the system. Reserved to SUPER_ADMIN."
     )
     @ApiResponses({
             @ApiResponse(
@@ -85,7 +86,6 @@ public class UserController {
                     description = "Users successfully retrieved"
             )
     })
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'SUPERVISOR')")
     @GetMapping
     public ResponseEntity<List<UserResponse>> getAllUsers() {
 
@@ -97,7 +97,7 @@ public class UserController {
 
     @Operation(
             summary = "Get user by ID",
-            description = "Retrieves a specific user using their unique identifier."
+            description = "Retrieves a specific user using their unique identifier. Reserved to SUPER_ADMIN."
     )
     @ApiResponses({
             @ApiResponse(
@@ -109,7 +109,6 @@ public class UserController {
                     description = "User not found"
             )
     })
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'SUPERVISOR')")
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(
 
@@ -153,7 +152,6 @@ public class UserController {
                     description = "Email already exists"
             )
     })
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<UserResponse> updateUser(
 
@@ -187,7 +185,6 @@ public class UserController {
                     description = "User not found"
             )
     })
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(
 

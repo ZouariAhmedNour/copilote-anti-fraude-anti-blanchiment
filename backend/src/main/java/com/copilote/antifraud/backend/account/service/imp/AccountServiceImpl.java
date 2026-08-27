@@ -9,12 +9,14 @@ import com.copilote.antifraud.backend.account.models.Account;
 import com.copilote.antifraud.backend.account.repository.AccountRepository;
 import com.copilote.antifraud.backend.account.service.AccountService;
 import com.copilote.antifraud.backend.account.util.AccountNumberGenerator;
+import com.copilote.antifraud.backend.auth.security.SecurityRoles;
 import com.copilote.antifraud.backend.client.exception.ResourceNotFoundException;
 import com.copilote.antifraud.backend.client.models.Client;
 import com.copilote.antifraud.backend.client.repository.ClientRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ import java.math.BigDecimal;
 @Service
 @RequiredArgsConstructor
 @Transactional
+@PreAuthorize(SecurityRoles.SUPER_ADMIN)
 public class AccountServiceImpl implements AccountService {
 
     private final AccountRepository accountRepository;

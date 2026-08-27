@@ -4,8 +4,8 @@ import {
   getRefreshToken,
   persistTokens,
   clearTokens,
-} from '@/features/auth/utils/tokenStorage'
-import type { TokenResponse } from '@/features/auth/types'
+} from '@/utils/tokenStorage'
+import type { TokenResponse } from '@/modules/types/types'
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',

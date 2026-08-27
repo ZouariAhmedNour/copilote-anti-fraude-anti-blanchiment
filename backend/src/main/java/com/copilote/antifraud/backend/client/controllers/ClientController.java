@@ -1,5 +1,6 @@
 package com.copilote.antifraud.backend.client.controllers;
 
+import com.copilote.antifraud.backend.auth.security.SecurityRoles;
 import com.copilote.antifraud.backend.client.dto.requests.ClientRequestDto;
 import com.copilote.antifraud.backend.client.dto.responses.ClientResponseDto;
 import com.copilote.antifraud.backend.client.service.ClientService;
@@ -13,6 +14,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +30,7 @@ public class ClientController {
 
     private final ClientService clientService;
 
+    @PreAuthorize(SecurityRoles.AGENT)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a new client")
@@ -38,6 +41,7 @@ public class ClientController {
         return clientService.createClient(requestDto);
     }
 
+    @PreAuthorize(SecurityRoles.AGENT)
     @GetMapping("/{id}")
     @Operation(summary = "Get a client by id")
     @ApiResponse(responseCode = "200", description = "Client found")
@@ -46,12 +50,14 @@ public class ClientController {
         return clientService.getClientById(id);
     }
 
+    @PreAuthorize(SecurityRoles.AGENT)
     @GetMapping
     @Operation(summary = "List all clients (paginated)")
     public Page<ClientResponseDto> getAllClients(@ParameterObject Pageable pageable) {
         return clientService.getAllClients(pageable);
     }
 
+    @PreAuthorize(SecurityRoles.AGENT)
     @GetMapping("/search")
     @Operation(summary = "Search clients by last name")
     public Page<ClientResponseDto> searchClients(
@@ -60,6 +66,7 @@ public class ClientController {
         return clientService.searchClientsByLastName(lastName, pageable);
     }
 
+    @PreAuthorize(SecurityRoles.AGENT)
     @PutMapping("/{id}")
     @Operation(summary = "Update an existing client")
     @ApiResponse(responseCode = "200", description = "Client successfully updated")
@@ -69,6 +76,7 @@ public class ClientController {
         return clientService.updateClient(id, requestDto);
     }
 
+    @PreAuthorize(SecurityRoles.AGENT)
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete a client")
@@ -78,6 +86,7 @@ public class ClientController {
         clientService.deleteClient(id);
     }
 
+    @PreAuthorize(SecurityRoles.CLIENT)
     @GetMapping("/me")
     @Operation(summary = "Get the currently authenticated client's profile")
     @ApiResponse(responseCode = "200", description = "Client profile returned")

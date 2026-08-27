@@ -46,6 +46,9 @@ public class UserResponse {
     @Schema(description = "Email of the user who created this account", example = "admin@example.com")
     private String createdBy;
 
+    @Schema(description = "Email of the user who last updated this account", example = "admin@example.com")
+    private String updatedBy;
+
     @Schema(description = "Date when the user was created", example = "2026-08-12T10:30:00")
     private LocalDateTime createdAt;
 

@@ -23,6 +23,10 @@ public class JwtAuthenticationConverter implements Converter<Jwt, AbstractAuthen
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
-        return new JwtAuthenticationToken(jwt, rolesConverter.convert(jwt), jwt.getSubject());
+        String principalName = jwt.getClaimAsString("preferred_username");
+        if (principalName == null) {
+            principalName = jwt.getSubject(); // fallback si le claim est absent (config Keycloak incomplète)
+        }
+        return new JwtAuthenticationToken(jwt, rolesConverter.convert(jwt), principalName);
     }
 }
