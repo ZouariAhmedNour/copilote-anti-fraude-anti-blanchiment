@@ -41,7 +41,7 @@ public class ClientController {
         return clientService.createClient(requestDto);
     }
 
-    @PreAuthorize(SecurityRoles.AGENT)
+    @PreAuthorize(SecurityRoles.STAFF)
     @GetMapping("/{id}")
     @Operation(summary = "Get a client by id")
     @ApiResponse(responseCode = "200", description = "Client found")
@@ -50,14 +50,14 @@ public class ClientController {
         return clientService.getClientById(id);
     }
 
-    @PreAuthorize(SecurityRoles.AGENT)
+    @PreAuthorize(SecurityRoles.STAFF)
     @GetMapping
     @Operation(summary = "List all clients (paginated)")
     public Page<ClientResponseDto> getAllClients(@ParameterObject Pageable pageable) {
         return clientService.getAllClients(pageable);
     }
 
-    @PreAuthorize(SecurityRoles.AGENT)
+    @PreAuthorize(SecurityRoles.STAFF)
     @GetMapping("/search")
     @Operation(summary = "Search clients by last name")
     public Page<ClientResponseDto> searchClients(
