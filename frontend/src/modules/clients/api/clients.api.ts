@@ -8,7 +8,12 @@ export interface ClientResponseDto {
   email: string
   phoneNumber?: string
   identityNumber?: string
+  dateOfBirth?: string
+  nationality?: string
+  address?: string
+  riskScore?: number
   status?: string
+  creationDate?: string
   createdAt?: string
 }
 
@@ -16,8 +21,14 @@ export interface ClientRequestDto {
   firstName: string
   lastName: string
   email: string
-  phoneNumber?: string
-  identityNumber?: string
+  phoneNumber: string
+  identityNumber: string
+  dateOfBirth: string
+  nationality: string
+  address: string
+  password?: string
+  riskScore?: number
+  status?: string
 }
 
 export interface PageResponse<T> {

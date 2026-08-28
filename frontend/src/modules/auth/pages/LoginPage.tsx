@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useLogin } from '@/hooks/useLogin'
 import { colors } from '@/theme/tokens'
@@ -13,7 +13,7 @@ export default function LoginPage() {
 
   const from = (location.state as { from?: string })?.from || '/dashboard'
 
-  function handleSubmit(e: FormEvent) {
+  const handleSubmit = (e:  React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!email || !password) return
 

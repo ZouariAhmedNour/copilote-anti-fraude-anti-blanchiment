@@ -24,6 +24,9 @@ public class ClientServiceImpl implements ClientService {
 
     @Override
     public ClientResponseDto createClient(ClientRequestDto requestDto) {
+        if (requestDto.getPassword() == null || requestDto.getPassword().trim().length() < 8) {
+            throw new IllegalArgumentException("Password is required and must be between 8 and 100 characters");
+        }
         if (clientRepository.existsByEmail(requestDto.getEmail())) {
             throw new DuplicateResourceException("A client with email '" + requestDto.getEmail() + "' already exists");
         }
