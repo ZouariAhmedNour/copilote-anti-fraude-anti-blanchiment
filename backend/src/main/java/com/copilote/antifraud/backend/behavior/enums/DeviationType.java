@@ -1,26 +1,23 @@
 package com.copilote.antifraud.backend.behavior.enums;
 
-/**
- * Types of deviation the analysis service can detect for a single transaction
- * against a client's behavioral profile.
- */
+/** Nature d'un ecart detecte entre une transaction et la baseline de son client. */
 public enum DeviationType {
 
-    /** Amount far above the client's usual amounts (z-score or median-ratio). */
+    /** Montant hors de la distribution habituelle (z-score robuste sur mediane + MAD). */
     AMOUNT_ANOMALY,
 
-    /** Destination country never (or rarely) seen for this client. */
+    /** Pays de destination absent de la baseline, ou vu trop peu pour etre une habitude. */
     NEW_COUNTRY,
 
-    /** Beneficiary never (or rarely) used by this client. */
+    /** Beneficiaire absent de la baseline, ou vu trop peu pour etre une habitude. */
     NEW_BENEFICIARY,
 
-    /** Transaction executed at an hour outside the client's habitual hours. */
+    /** Creneau horaire hors des habitudes du client (tolerance de +/- 1 h). */
     UNUSUAL_HOUR,
 
-    /** Abnormally high number of transactions over a day compared to the usual rhythm. */
+    /** Nombre de transactions sur 24 h tres superieur au rythme de la baseline. */
     FREQUENCY_ANOMALY,
 
-    /** Several transactions concentrated in a very short window (seconds/minutes). */
+    /** Plusieurs transactions concentrees sur quelques minutes. */
     BURST_ACTIVITY
 }

@@ -6,10 +6,13 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-
 /**
- * A destination country observed for a client during the profile window, with
- * how often it occurred and whether it qualifies as "usual".
+ * Pays de destination observe dans la baseline d'un client.
+ *
+ * <p>{@code usual} n'est pas un simple compteur : il exige des occurrences
+ * <b>etalees sur plusieurs jours distincts</b>. Une rafale de virements vers
+ * un meme pays dans la meme nuit produit {@code distinctDays = 1} et ne peut
+ * donc pas devenir une habitude.</p>
  */
 @Entity
 @Table(
@@ -28,18 +31,21 @@ public class BehaviorProfileCountry {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "profile_id", nullable = false)
     private ClientBehaviorProfile profile;
 
-    @Column(name = "country", length = 100, nullable = false)
+    @Column(name = "country", nullable = false, length = 100)
     private String country;
 
     @Column(name = "occurrence_count", nullable = false)
     private Integer occurrenceCount;
 
-    /** Fraction of the window volume attributed to this country (0..1). */
-    @Column(name = "share", precision = 5, scale = 4, nullable = false)
+    /** Jours calendaires distincts pendant lesquels ce pays a ete vise. */
+    @Column(name = "distinct_days", nullable = false)
+    private Integer distinctDays;
+
+    @Column(name = "share", nullable = false, precision = 5, scale = 4)
     private BigDecimal share;
 
     @Column(name = "first_seen")
@@ -48,7 +54,23 @@ public class BehaviorProfileCountry {
     @Column(name = "last_seen")
     private LocalDateTime lastSeen;
 
-    /** True when the occurrence threshold is met (habitual, not merely present). */
     @Column(name = "usual", nullable = false)
     private Boolean usual;
+
+    @PrePersist
+    @PreUpdate
+    void onWrite() {
+        if (occurrenceCount == null) {
+            occurrenceCount = 0;
+        }
+        if (distinctDays == null) {
+            distinctDays = 0;
+        }
+        if (share == null) {
+            share = BigDecimal.ZERO;
+        }
+        if (usual == null) {
+            usual = Boolean.FALSE;
+        }
+    }
 }

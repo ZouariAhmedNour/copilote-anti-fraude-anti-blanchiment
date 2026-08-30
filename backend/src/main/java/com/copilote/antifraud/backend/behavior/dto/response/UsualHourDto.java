@@ -3,28 +3,32 @@ package com.copilote.antifraud.backend.behavior.dto.response;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
-/**
- * Distribution of the client's transactions for a given hour of day.
- */
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Schema(description = "Heure observee dans le profil comportemental (0..23)")
+@Schema(description = "Creneau horaire observe dans la baseline du client")
 public class UsualHourDto {
 
-    @Schema(description = "Heure du jour, 0..23", example = "14")
+    @Schema(description = "Heure du jour, 0 a 23", example = "14")
     private Integer hour;
 
-    @Schema(description = "Nombre d'occurrences dans la fenetre", example = "18")
+    @Schema(description = "Nombre de transactions sur ce creneau dans la baseline", example = "5")
     private Integer occurrenceCount;
 
-    @Schema(description = "Part du volume (0..1)", example = "0.3000")
-    private BigDecimal share;
+    @Schema(description = "Jours calendaires distincts concernes", example = "5")
+    private Integer distinctDays;
 
-    @Schema(description = "Vrai si l'heure atteint le seuil d'habitude", example = "true")
+    @Schema(description = "Part des transactions de la baseline, entre 0 et 1", example = "0.3571")
+    private Double share;
+
+    @Schema(description = "Vrai si le creneau a franchi tous les criteres de maturation", example = "true")
     private Boolean usual;
+
+    private LocalDateTime firstSeen;
+
+    private LocalDateTime lastSeen;
 }
