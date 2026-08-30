@@ -1,51 +1,68 @@
-import { useQueries } from "@tanstack/react-query";
-import { fetchBehaviorProfile } from "../api/behaviorApi";
-import type { BehaviorProfileResponseDto } from "../types";
+// src/modules/behavior/hooks/useBehaviorProfiles.ts
+import { useMemo } from 'react'
+import { useQueries } from '@tanstack/react-query'
+import { fetchBehaviorProfile } from '../api/behaviorApi'
+import type { BehaviorProfileResponseDto } from '../types'
+import { BEHAVIOR_KEYS, BEHAVIOR_PROFILE_STALE_TIME } from './useBehaviorProfile'
 
 export interface BehaviorProfileEntry {
-  clientId: number;
-  /** null = le backend a repondu 404 : le profil n'a jamais ete construit. */
-  profile: BehaviorProfileResponseDto | null;
-  isLoading: boolean;
-  isMissing: boolean;
+  clientId: number
+  profile: BehaviorProfileResponseDto | null
+  isLoading: boolean
+  /** true = le backend a repondu 404 : le client n'a pas encore de profil. */
+  isMissing: boolean
 }
 
 /**
- * Charge en parallele le profil comportemental de chaque client affiche.
+ * Recupere en parallele le profil de chaque client de la page courante.
  *
- * Meme queryKey que useBehaviorProfile(["behavior-profile", clientId]) : le cache
- * est donc partage avec l'ecran de detail, et un recalcul qui invalide cette cle
- * rafraichit aussi la ligne du tableau.
+ * N+1 ASSUME : le backend n'expose aucun endpoint agrege, chaque lecture est
+ * par client. Pour une page de 10 clients cela fait 10 requetes. Le jour ou
+ * `GET /v1/behavior/profiles?clientIds=1,2,3` existera, on remplace ce hook
+ * par un seul useQuery sans toucher aux composants.
  *
- * NOTE : c'est un N+1 assume (une requete par ligne, donc 10 pour une page de 10).
- * Le jour ou le backend exposera GET /v1/behavior/profiles?clientIds=1,2,3 il
- * suffira de remplacer ce hook par un seul useQuery.
+ * Les cles et le staleTime sont ceux de `useBehaviorProfile`, donc ouvrir la
+ * fiche d'un client de la liste est instantane : la donnee est deja en cache.
  */
 export function useBehaviorProfiles(clientIds: number[]) {
   const results = useQueries({
     queries: clientIds.map((clientId) => ({
-      queryKey: ["behavior-profile", clientId],
+      queryKey: BEHAVIOR_KEYS.profile(clientId),
       queryFn: () => fetchBehaviorProfile(clientId),
-      retry: false, // 404 = pas de profil, inutile de reessayer
-      staleTime: 60_000,
+      retry: false,
+      staleTime: BEHAVIOR_PROFILE_STALE_TIME,
     })),
-  });
+  })
 
-  const byClientId = new Map<number, BehaviorProfileEntry>();
+  /**
+   * `useQueries` renvoie un NOUVEAU tableau a chaque rendu : le mettre en
+   * dependance d'un useMemo ne memoise rien. On construit donc une signature
+   * scalaire (id + statut de requete) qui, elle, ne change que si l'etat reel
+   * a change. C'est ce qui evite de reconstruire la Map — et donc de refaire
+   * le tri de la liste — a chaque frappe au clavier dans la recherche.
+   */
+  const signature = clientIds
+    .map((clientId, index) => `${clientId}:${results[index]?.status ?? 'idle'}`)
+    .join('|')
 
-  clientIds.forEach((clientId, index) => {
-    const result = results[index];
-    byClientId.set(clientId, {
-      clientId,
-      profile: result?.data ?? null,
-      isLoading: result?.isLoading ?? false,
-      isMissing: (result?.isError ?? false) && !result?.data,
-    });
-  });
+  const byClientId = useMemo(() => {
+    const map = new Map<number, BehaviorProfileEntry>()
+    clientIds.forEach((clientId, index) => {
+      const result = results[index]
+      map.set(clientId, {
+        clientId,
+        profile: result?.data ?? null,
+        isLoading: Boolean(result?.isLoading),
+        isMissing: Boolean(result?.isError) && !result?.data,
+      })
+    })
+    return map
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature])
 
-  return {
-    byClientId,
-    isLoading: results.some((result) => result.isLoading),
-    withProfileCount: results.filter((result) => Boolean(result.data)).length,
-  };
+  const isLoading = results.some((r) => r.isLoading)
+
+  return { byClientId, isLoading, results }
 }
+
+export default useBehaviorProfiles

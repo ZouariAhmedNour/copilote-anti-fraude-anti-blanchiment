@@ -1,43 +1,59 @@
-import type { BehaviorProfileEntry } from "../hooks/useBehaviorProfiles";
-import type { BehaviorStatus } from "../types";
-import { BEHAVIOR_STATUS_LABELS } from "../utils/severity";
+// src/modules/behavior/components/BehaviorStatusSummary.tsx
+import { StatCard } from '@/components/ui'
+import { grid3 } from '@/styles/layouts'
+import { colors } from '@/theme/tokens'
+import type { BehaviorProfileEntry } from '../hooks/useBehaviorProfiles'
+import type { BehaviorStatus } from '../types'
+import { BEHAVIOR_STATUS_LABELS, BEHAVIOR_STATUS_TONES } from '../utils/severity'
 
-/** Du plus urgent au plus sain : c'est l'ordre de lecture utile pour un analyste. */
-const TRACKED_STATUSES: BehaviorStatus[] = ["HIGH_RISK", "UNUSUAL", "CHANGING", "STABLE"];
+/** Du plus urgent au moins urgent : l'analyste lit le coin haut-gauche d'abord. */
+const ORDER: BehaviorStatus[] = [
+  'HIGH_RISK',
+  'UNUSUAL',
+  'CHANGING',
+  'STABLE',
+  'INSUFFICIENT_DATA',
+]
 
-const COUNTER_ACCENTS: Record<BehaviorStatus, string> = {
-  HIGH_RISK: "text-rose-600",
-  UNUSUAL: "text-orange-600",
-  CHANGING: "text-amber-600",
-  STABLE: "text-emerald-600",
-  INSUFFICIENT_DATA: "text-slate-500",
-};
-
-interface BehaviorStatusSummaryProps {
-  entries: BehaviorProfileEntry[];
+interface Props {
+  entries: BehaviorProfileEntry[]
+  isLoading?: boolean
 }
 
-export default function BehaviorStatusSummary({ entries }: BehaviorStatusSummaryProps) {
-  const countOf = (status: BehaviorStatus) =>
-    entries.filter((entry) => entry.profile?.behaviorStatus === status).length;
+/**
+ * Compteurs par statut pour la PAGE COURANTE uniquement.
+ *
+ * Important : ce n'est pas un KPI global — on ne connait que les clients
+ * affiches. Le sous-titre de la section le dit explicitement pour ne pas
+ * laisser croire a un total portefeuille.
+ *
+ * A savoir : le backend expose maintenant `GET /v1/behavior/profiles/stats/status`,
+ * qui renvoie les compteurs sur TOUT le parc. Brancher ce composant dessus
+ * transformerait ces cartes en vrais KPI — c'est un choix d'affichage a faire,
+ * pas une correction, donc laisse tel quel ici.
+ */
+export default function BehaviorStatusSummary({ entries, isLoading = false }: Props) {
+  const counts = entries.reduce<Record<string, number>>((acc, entry) => {
+    if (!entry.profile) return acc
+    const status = entry.profile.behaviorStatus
+    acc[status] = (acc[status] ?? 0) + 1
+    return acc
+  }, {})
 
-  const withoutProfile = entries.filter((entry) => !entry.profile && !entry.isLoading).length;
+  const missing = entries.filter((entry) => entry.isMissing).length
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-      {TRACKED_STATUSES.map((status) => (
-        <div key={status} className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">{BEHAVIOR_STATUS_LABELS[status]}</p>
-          <p className={`mt-1 text-2xl font-semibold ${COUNTER_ACCENTS[status]}`}>
-            {countOf(status)}
-          </p>
-        </div>
+    <div className={grid3}>
+      {ORDER.map((status) => (
+        <StatCard
+          key={status}
+          label={BEHAVIOR_STATUS_LABELS[status]}
+          value={counts[status] ?? 0}
+          color={BEHAVIOR_STATUS_TONES[status].fg}
+          loading={isLoading}
+        />
       ))}
-
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white p-4">
-        <p className="text-xs font-medium text-slate-500">Sans profil</p>
-        <p className="mt-1 text-2xl font-semibold text-slate-400">{withoutProfile}</p>
-      </div>
+      <StatCard label="Sans profil" value={missing} color={colors.textMuted} loading={isLoading} />
     </div>
-  );
+  )
 }

@@ -1,33 +1,93 @@
-interface HabitRow {
-  label: string;
-  occurrenceCount: number;
-  share: number;
-  usual: boolean;
+// src/modules/behavior/components/HabitList.tsx
+import { colors, radius } from '@/theme/tokens'
+import { formatShare } from '../utils/format'
+
+export interface HabitRow {
+  key: string
+  label: string
+  /** Précision secondaire : nombre de transactions, montant cumulé… */
+  hint?: string
+  /** Valeur principale alignée à droite, déjà formatée par l'appelant. */
+  value: string
+  /** Part 0..1 ; dessine la barre de proportion. */
+  share?: number | null
 }
 
-export default function HabitList({ title, rows }: { title: string; rows: HabitRow[] }) {
+interface Props {
+  title: string
+  subtitle?: string
+  rows: HabitRow[]
+  emptyLabel?: string
+}
+
+/**
+ * Liste « habitudes » : pays usuels, bénéficiaires usuels, heures usuelles.
+ *
+ * Le composant reste generique (il recoit des lignes deja formatees) pour que
+ * les trois usages partagent la meme presentation. La barre de proportion
+ * utilise `formatShare`, qui convertit les 0..1 du backend en pourcentages.
+ */
+export default function HabitList({ title, subtitle, rows, emptyLabel = 'Aucune donnée' }: Props) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <h4 className="mb-3 text-sm font-semibold text-slate-900">{title}</h4>
+    <div className="flex flex-col gap-3">
+      <div>
+        <h3 className="text-sm font-semibold" style={{ color: colors.textPrimary }}>
+          {title}
+        </h3>
+        {subtitle && (
+          <p className="text-xs mt-0.5" style={{ color: colors.textMuted }}>
+            {subtitle}
+          </p>
+        )}
+      </div>
+
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-400">Aucune donnée.</p>
+        <p className="text-xs py-3" style={{ color: colors.textFaint }}>
+          {emptyLabel}
+        </p>
       ) : (
-        <ul className="space-y-2">
-          {rows.map((r, i) => (
-            <li key={i} className="flex items-center justify-between text-sm">
-              <span className="text-slate-700">{r.label}</span>
-              <span className="flex items-center gap-2 text-slate-400">
-                {r.occurrenceCount}x · {(r.share * 100).toFixed(0)}%
-                {r.usual && (
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                    habituel
-                  </span>
-                )}
-              </span>
+        <ul className="flex flex-col gap-3">
+          {rows.map((row) => (
+            <li key={row.key} className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm truncate" style={{ color: colors.textSecondary }}>
+                  {row.label}
+                  {row.hint && (
+                    <span className="ml-2 text-xs" style={{ color: colors.textFaint }}>
+                      {row.hint}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className="text-sm font-medium tabular-nums whitespace-nowrap"
+                  style={{ color: colors.textPrimary }}
+                >
+                  {row.value}
+                </span>
+              </div>
+
+              {row.share !== null && row.share !== undefined && (
+                <div
+                  className="w-full h-1.5 overflow-hidden"
+                  style={{ background: colors.bgOverlay, borderRadius: radius.full }}
+                  title={formatShare(row.share, 1)}
+                >
+                  <div
+                    className="h-full"
+                    style={{
+                      // clamp : une part > 1 (donnee incoherente) ne doit pas
+                      // faire deborder la barre hors de son conteneur.
+                      width: `${Math.min(100, Math.max(0, row.share * 100))}%`,
+                      background: colors.teal,
+                      borderRadius: radius.full,
+                    }}
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
     </div>
-  );
+  )
 }
