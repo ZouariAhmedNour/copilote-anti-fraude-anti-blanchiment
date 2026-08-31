@@ -48,13 +48,12 @@ public class ClientController {
         return clientService.createClient(requestDto);
     }
 
-<<<<<<< HEAD
     @PreAuthorize(SecurityRoles.AGENT)
     @PostMapping(value = "/ocr-cin", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
-        summary = "Extract identity data from a CIN card image",
-        description = "Uploads a Tunisian CIN card photo (JPG/PNG/WEBP) to the AI OCR microservice. " +
-                      "Returns extracted fields (CIN number, name, DOB, address) with confidence scores."
+            summary = "Extract identity data from a CIN card image",
+            description = "Uploads a Tunisian CIN card photo (JPG/PNG/WEBP) to the AI OCR microservice. " +
+                    "Returns extracted fields (CIN number, name, DOB, address) with confidence scores."
     )
     @ApiResponse(responseCode = "200", description = "CIN data successfully extracted")
     @ApiResponse(responseCode = "415", description = "Unsupported file type")
@@ -65,10 +64,7 @@ public class ClientController {
         return ocrClientService.extractCinData(file);
     }
 
-    @PreAuthorize(SecurityRoles.AGENT)
-=======
     @PreAuthorize(SecurityRoles.STAFF)
->>>>>>> origin/develop
     @GetMapping("/{id}")
     @Operation(summary = "Get a client by id")
     @ApiResponse(responseCode = "200", description = "Client found")
