@@ -2,7 +2,7 @@ package com.copilote.antifraud.backend.risk.service;
 
 import com.copilote.antifraud.backend.risk.dto.request.RiskLevelThresholdRequestDto;
 import com.copilote.antifraud.backend.risk.dto.response.RiskLevelThresholdResponseDto;
-import com.copilote.antifraud.backend.risk.enums.RiskLevel;
+import com.copilote.antifraud.backend.risk.scoring.RiskClassification;
 
 import java.util.List;
 
@@ -15,18 +15,24 @@ public interface RiskThresholdService {
     List<RiskLevelThresholdResponseDto> getThresholds();
 
     /**
-     * Moves the bounds of one range.
+     * Moves the bounds of one range and/or toggles its alert flag.
      *
-     * @param id range to edit
-     * @param request new inclusive bounds
+     * @param id      range to edit
+     * @param request new inclusive bounds, and optionally the alert flag
      */
     RiskLevelThresholdResponseDto updateThreshold(Long id, RiskLevelThresholdRequestDto request);
 
     /**
-     * Maps a score to its level.
+     * Maps a score to its level AND to the alert decision, in a single read.
+     *
+     * <p><b>Signature changed</b>: this method used to return a bare
+     * {@link com.copilote.antifraud.backend.risk.enums.RiskLevel}. It now returns
+     * the level and the alert flag together, because reading them separately
+     * meant two passes over the threshold table and allowed them to disagree if
+     * an administrator retuned it in between.</p>
      *
      * @param score bounded total score
-     * @return matching level, or the configured fallback when no range matches
+     * @return matching level and alert flag, or the configured fail-safe fallback
      */
-    RiskLevel classify(int score);
+    RiskClassification classify(int score);
 }

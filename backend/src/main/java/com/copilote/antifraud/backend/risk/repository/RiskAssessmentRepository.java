@@ -2,6 +2,7 @@ package com.copilote.antifraud.backend.risk.repository;
 
 import com.copilote.antifraud.backend.risk.entity.RiskAssessment;
 import com.copilote.antifraud.backend.risk.enums.RiskLevel;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -16,6 +17,16 @@ public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment, 
     /** A client's assessments, most recent first. */
     List<RiskAssessment> findByClientIdOrderByEvaluatedAtDesc(Long clientId);
 
-    /** Supervision queue: everything at or above a given level. */
+    /**
+     * Supervision queue: everything that raised an alert, worst first.
+     *
+     * <p>{@code Pageable} plutot qu'une liste nue : la file peut grossir sans
+     * limite et l'appelant ne veut jamais tout. Sert l'index partiel
+     * {@code idx_risk_assessment_alert}, qui ne couvre que les lignes en alerte
+     * et reste donc minuscule.</p>
+     */
+    List<RiskAssessment> findByAlertTriggeredTrueOrderByTotalScoreDescEvaluatedAtDesc(Pageable pageable);
+
+    /** Filtered supervision queue, when a supervisor only wants the top levels. */
     List<RiskAssessment> findByRiskLevelInOrderByTotalScoreDesc(List<RiskLevel> levels);
 }

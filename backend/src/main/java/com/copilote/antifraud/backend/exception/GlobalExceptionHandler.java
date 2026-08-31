@@ -6,6 +6,7 @@ import com.copilote.antifraud.backend.beneficiary.exception.InvalidBeneficiaryEx
 import com.copilote.antifraud.backend.auth.exception.InvalidCredentialsException;
 import com.copilote.antifraud.backend.client.exception.DuplicateResourceException;
 import com.copilote.antifraud.backend.client.exception.ResourceNotFoundException;
+import com.copilote.antifraud.backend.risk.exception.RiskConfigurationException;
 import com.copilote.antifraud.backend.user.exception.EmailAlreadyExistsException;
 import com.copilote.antifraud.backend.user.exception.KeycloakUserAlreadyLinkedException;
 import com.copilote.antifraud.backend.user.exception.UserCreationException;
@@ -249,5 +250,30 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(status)
                 .body(error);
+    }
+
+    /**
+     * Configuration de risque incoherente -> 409.
+     *
+     * Meme piege que pour ProfileNotAvailableException : RiskConfigurationException
+     * porte deja @ResponseStatus(CONFLICT), mais cette annotation n'est lue que par
+     * le ResponseStatusExceptionResolver, que Spring consulte APRES
+     * l'ExceptionHandlerExceptionResolver. Le @ExceptionHandler(Exception.class)
+     * de cette classe gagne donc la course et renvoie un 500 « An unexpected error
+     * occurred », en jetant le message francais explicatif. L'admin qui tente
+     * d'activer une deuxieme regle du meme type recevait une erreur serveur au
+     * lieu de savoir quoi corriger.
+     */
+    @ExceptionHandler(RiskConfigurationException.class)
+    public ResponseEntity<ErrorResponse> handleRiskConfiguration(
+            RiskConfigurationException ex,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                ex.getMessage(),
+                request,
+                null
+        );
     }
 }

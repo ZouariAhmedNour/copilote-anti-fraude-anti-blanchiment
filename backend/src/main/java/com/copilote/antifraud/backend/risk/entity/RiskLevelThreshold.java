@@ -64,6 +64,11 @@ public class RiskLevelThreshold {
     @Column(name = "max_score", nullable = false)
     private Integer maxScore;
 
+    @NotNull
+    @Column(name = "alert_trigger", nullable = false)
+    private Boolean alertTrigger;
+
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

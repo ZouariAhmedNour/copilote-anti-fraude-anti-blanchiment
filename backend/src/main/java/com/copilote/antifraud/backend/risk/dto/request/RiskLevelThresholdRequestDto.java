@@ -33,4 +33,9 @@ public class RiskLevelThresholdRequestDto {
     @Max(value = 100, message = "La borne superieure ne peut pas depasser 100")
     @Schema(description = "Borne superieure incluse", example = "60")
     private Integer maxScore;
+
+    @Schema(description = "Ce niveau declenche-t-il une alerte ? Absent = valeur actuelle conservee. "
+            + "Les niveaux declencheurs doivent former le haut de l'echelle, sinon 409.",
+            example = "true")
+    private Boolean alertTrigger;
 }

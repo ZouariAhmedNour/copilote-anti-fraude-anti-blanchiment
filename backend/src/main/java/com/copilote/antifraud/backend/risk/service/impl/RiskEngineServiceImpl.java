@@ -5,8 +5,10 @@ import com.copilote.antifraud.backend.behavior.service.BehaviorAnalysisService;
 import com.copilote.antifraud.backend.client.exception.ResourceNotFoundException;
 import com.copilote.antifraud.backend.risk.dto.response.RiskAssessmentResponseDto;
 import com.copilote.antifraud.backend.risk.dto.response.RiskFactorResponseDto;
+import com.copilote.antifraud.backend.risk.dto.response.RiskScreeningResponseDto;
 import com.copilote.antifraud.backend.risk.entity.RiskAssessment;
 import com.copilote.antifraud.backend.risk.entity.RiskFactor;
+import com.copilote.antifraud.backend.risk.enums.RiskRuleType;
 import com.copilote.antifraud.backend.risk.repository.RiskAssessmentRepository;
 import com.copilote.antifraud.backend.risk.repository.RiskFactorRepository;
 import com.copilote.antifraud.backend.risk.scoring.RiskScoringResult;
@@ -14,24 +16,42 @@ import com.copilote.antifraud.backend.risk.service.RiskEngineService;
 import com.copilote.antifraud.backend.risk.service.RiskScoringService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 
 /**
  * Implementation of {@link RiskEngineService}.
  *
- * <p>Pipeline: the behavior module says how far from normal the transaction is,
- * the scoring service prices those deviations, and this class stores the result
- * as one assessment plus its explanation rows.</p>
+ * <p>Pipeline : le module behavior dit a quel point la transaction s'ecarte de
+ * l'habitude, le service de scoring tarife ces ecarts et tranche l'alerte, cette
+ * classe persiste le tout sous forme d'une evaluation et de ses lignes
+ * d'explication.</p>
+ *
+ * <p><b>Limite connue de l'idempotence</b> : deux evaluations simultanees de la
+ * meme transaction ne trouvent ni l'une ni l'autre de ligne existante et tentent
+ * deux INSERT. La contrainte {@code uq_risk_assessment_transaction} garantit
+ * qu'aucun doublon n'entre en base — mais l'appel perdant remonte une
+ * {@code DataIntegrityViolationException}, donc un 500, et doit etre rejoue.
+ * Acceptable ici : le screening est declenche par un analyste, pas par un flux
+ * concurrent. A revoir si le moteur devient appele a l'insertion de chaque
+ * transaction.</p>
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @Transactional
 public class RiskEngineServiceImpl implements RiskEngineService {
+
+    /** Nombre de facteurs cites dans le verdict compact du screening. */
+    private static final int TOP_FACTORS = 3;
+
+    /** Garde-fou sur la taille de la file de supervision. */
+    private static final int MAX_ALERT_PAGE = 200;
 
     private final BehaviorAnalysisService behaviorAnalysisService;
     private final RiskScoringService riskScoringService;
@@ -40,42 +60,38 @@ public class RiskEngineServiceImpl implements RiskEngineService {
 
     @Override
     public RiskAssessmentResponseDto evaluateTransaction(Long transactionId) {
-        // Throws ResourceNotFoundException when the transaction does not exist.
-        BehaviorAnalysisResponseDto analysis = behaviorAnalysisService.analyzeTransaction(transactionId);
-        RiskScoringResult scoring = riskScoringService.score(analysis);
+        Evaluation evaluation = evaluate(transactionId);
+        return toResponseDto(evaluation.assessment(), evaluation.factors());
+    }
 
-        // Idempotence: reuse the existing row for this transaction, if any.
-        RiskAssessment assessment = assessmentRepository.findByTransactionId(transactionId)
-                .orElseGet(() -> RiskAssessment.builder().transactionId(transactionId).build());
+    @Override
+    public RiskScreeningResponseDto screenTransaction(Long transactionId) {
+        Evaluation evaluation = evaluate(transactionId);
+        RiskAssessment assessment = evaluation.assessment();
 
-        boolean isUpdate = assessment.getId() != null;
-        if (isUpdate) {
-            // Full recompute: the previous explanation must not survive.
-            factorRepository.deleteByAssessmentId(assessment.getId());
-            factorRepository.flush();
-        }
+        // Les trois facteurs les plus contributifs, score de base exclu : il est
+        // present sur TOUTE transaction, donc il n'explique rien.
+        List<String> top = evaluation.factors().stream()
+                .filter(factor -> factor.getType() != RiskRuleType.BASE_SCORE)
+                .sorted(Comparator.comparingInt(RiskFactor::getPoints).reversed())
+                .limit(TOP_FACTORS)
+                .map(factor -> factor.getDescription() + " (" + factor.getPoints() + " pts)")
+                .toList();
 
-        assessment.setClientId(analysis.getClientId());
-        assessment.setBaseScore(scoring.getBaseScore());
-        assessment.setTotalScore(scoring.getTotalScore());
-        assessment.setRiskLevel(scoring.getRiskLevel());
-        assessment.setProfileAvailable(analysis.isProfileAvailable());
-        assessment.setBehaviorStatus(analysis.getBehaviorStatus());
-        assessment.setFactorCount(scoring.getFactors().size());
-        assessment.setEvaluatedAt(LocalDateTime.now());
-
-        RiskAssessment saved = assessmentRepository.save(assessment);
-
-        for (RiskFactor factor : scoring.getFactors()) {
-            factor.setAssessment(saved);
-        }
-        List<RiskFactor> factors = factorRepository.saveAll(scoring.getFactors());
-
-        log.info("Transaction {} evaluee : score {} ({}), {} facteur(s){}",
-                transactionId, saved.getTotalScore(), saved.getRiskLevel(),
-                factors.size(), isUpdate ? " [reevaluation]" : "");
-
-        return toResponseDto(saved, factors);
+        return RiskScreeningResponseDto.builder()
+                .transactionId(assessment.getTransactionId())
+                .clientId(assessment.getClientId())
+                .alertTriggered(assessment.getAlertTriggered())
+                .alertReason(assessment.getAlertReason())
+                .totalScore(assessment.getTotalScore())
+                .riskLevel(assessment.getRiskLevel())
+                .riskLevelLabel(assessment.getRiskLevel() != null ? assessment.getRiskLevel().getLabel() : null)
+                .conclusive(assessment.getProfileAvailable())
+                .behaviorStatus(assessment.getBehaviorStatus())
+                .factorCount(assessment.getFactorCount())
+                .topFactors(top)
+                .evaluatedAt(assessment.getEvaluatedAt())
+                .build();
     }
 
     @Override
@@ -95,6 +111,79 @@ public class RiskEngineServiceImpl implements RiskEngineService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<RiskAssessmentResponseDto> getTriggeredAlerts(int limit) {
+        int bounded = Math.max(1, Math.min(MAX_ALERT_PAGE, limit));
+        return assessmentRepository
+                .findByAlertTriggeredTrueOrderByTotalScoreDescEvaluatedAtDesc(PageRequest.of(0, bounded))
+                .stream()
+                .map(assessment -> toResponseDto(assessment, List.of()))
+                .toList();
+    }
+
+    // ------------------------------------------------------------------
+    // Pipeline partage
+    // ------------------------------------------------------------------
+
+    /** Evaluation persistee et ses facteurs, avant mise en forme. */
+    private record Evaluation(RiskAssessment assessment, List<RiskFactor> factors) { }
+
+    /**
+     * Analyse, tarife, tranche et persiste. Un seul chemin d'ecriture pour
+     * {@code evaluateTransaction} et {@code screenTransaction} : les deux
+     * endpoints ne peuvent pas divergerdans leur decision.
+     */
+    private Evaluation evaluate(Long transactionId) {
+        // Leve ProfileNotAvailableException si la transaction n'existe pas -> 404,
+        // a condition que GlobalExceptionHandler declare le handler dedie : le
+        // @ExceptionHandler(Exception.class) passe sinon devant le @ResponseStatus.
+        BehaviorAnalysisResponseDto analysis = behaviorAnalysisService.analyzeTransaction(transactionId);
+        RiskScoringResult scoring = riskScoringService.score(analysis);
+
+        // Idempotence : on reutilise la ligne existante de cette transaction.
+        RiskAssessment assessment = assessmentRepository.findByTransactionId(transactionId)
+                .orElseGet(() -> RiskAssessment.builder().transactionId(transactionId).build());
+
+        boolean isUpdate = assessment.getId() != null;
+        if (isUpdate) {
+            // Recalcul complet : l'explication precedente ne doit pas survivre,
+            // sinon le total affiche ne correspondrait plus a la somme des lignes.
+            factorRepository.deleteByAssessmentId(assessment.getId());
+            factorRepository.flush();
+        }
+
+        assessment.setClientId(analysis.getClientId());
+        assessment.setBaseScore(scoring.getBaseScore());
+        assessment.setTotalScore(scoring.getTotalScore());
+        assessment.setRiskLevel(scoring.getRiskLevel());
+        assessment.setProfileAvailable(analysis.isProfileAvailable());
+        assessment.setBehaviorStatus(analysis.getBehaviorStatus());
+        assessment.setFactorCount(scoring.getFactors().size());
+        assessment.setAlertTriggered(scoring.isAlertTriggered());
+        assessment.setAlertReason(scoring.getAlertReason());
+        assessment.setEvaluatedAt(LocalDateTime.now());
+
+        RiskAssessment saved = assessmentRepository.save(assessment);
+
+        for (RiskFactor factor : scoring.getFactors()) {
+            factor.setAssessment(saved);
+        }
+        List<RiskFactor> factors = factorRepository.saveAll(scoring.getFactors());
+
+        if (Boolean.TRUE.equals(saved.getAlertTriggered())) {
+            log.info("ALERTE transaction {} (client {}) : score {} ({}), {} facteur(s){} - {}",
+                    transactionId, saved.getClientId(), saved.getTotalScore(), saved.getRiskLevel(),
+                    factors.size(), isUpdate ? " [reevaluation]" : "", saved.getAlertReason());
+        } else {
+            log.info("Transaction {} evaluee sans alerte : score {} ({}), {} facteur(s){}",
+                    transactionId, saved.getTotalScore(), saved.getRiskLevel(),
+                    factors.size(), isUpdate ? " [reevaluation]" : "");
+        }
+
+        return new Evaluation(saved, factors);
+    }
+
     // ------------------------------------------------------------------
     // Mapping manuel (sans MapStruct / mapper)
     // ------------------------------------------------------------------
@@ -108,6 +197,8 @@ public class RiskEngineServiceImpl implements RiskEngineService {
                 .totalScore(assessment.getTotalScore())
                 .riskLevel(assessment.getRiskLevel())
                 .riskLevelLabel(assessment.getRiskLevel() != null ? assessment.getRiskLevel().getLabel() : null)
+                .alertTriggered(assessment.getAlertTriggered())
+                .alertReason(assessment.getAlertReason())
                 .profileAvailable(assessment.getProfileAvailable())
                 .behaviorStatus(assessment.getBehaviorStatus())
                 .factorCount(assessment.getFactorCount())
