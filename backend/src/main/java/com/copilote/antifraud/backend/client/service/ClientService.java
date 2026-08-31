@@ -15,10 +15,10 @@ public interface ClientService {
     @PreAuthorize(SecurityRoles.STAFF)   //
     ClientResponseDto getClientById(Long id);
 
-    @PreAuthorize(SecurityRoles.STAFF)   // ✅
+    @PreAuthorize(SecurityRoles.STAFF)   //
     Page<ClientResponseDto> getAllClients(Pageable pageable);
 
-    @PreAuthorize(SecurityRoles.STAFF)   // ✅
+    @PreAuthorize(SecurityRoles.STAFF)   //
     Page<ClientResponseDto> searchClientsByLastName(String lastName, Pageable pageable);
 
     @PreAuthorize(SecurityRoles.AGENT)
