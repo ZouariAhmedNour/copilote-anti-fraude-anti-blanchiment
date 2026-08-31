@@ -1,4 +1,5 @@
-import apiClient from '@/api/client'
+﻿import apiClient from '@/api/client'
+import { API_ENDPOINTS } from '@/app/config/endpoints'
 
 export interface ClientResponseDto {
   id: number
@@ -41,40 +42,40 @@ export interface PageResponse<T> {
 
 export const clientsApi = {
   getAllClients: async (page = 0, size = 10): Promise<PageResponse<ClientResponseDto>> => {
-    const response = await apiClient.get<PageResponse<ClientResponseDto>>('/v1/clients', {
+    const response = await apiClient.get<PageResponse<ClientResponseDto>>(API_ENDPOINTS.CLIENTS.BASE, {
       params: { page, size },
     })
     return response.data
   },
 
   getClientById: async (id: number): Promise<ClientResponseDto> => {
-    const response = await apiClient.get<ClientResponseDto>(`/v1/clients/${id}`)
+    const response = await apiClient.get<ClientResponseDto>(API_ENDPOINTS.CLIENTS.BY_ID(id))
     return response.data
   },
 
   searchClients: async (lastName: string, page = 0, size = 10): Promise<PageResponse<ClientResponseDto>> => {
-    const response = await apiClient.get<PageResponse<ClientResponseDto>>('/v1/clients/search', {
+    const response = await apiClient.get<PageResponse<ClientResponseDto>>(API_ENDPOINTS.CLIENTS.SEARCH, {
       params: { lastName, page, size },
     })
     return response.data
   },
 
   createClient: async (data: ClientRequestDto): Promise<ClientResponseDto> => {
-    const response = await apiClient.post<ClientResponseDto>('/v1/clients', data)
+    const response = await apiClient.post<ClientResponseDto>(API_ENDPOINTS.CLIENTS.BASE, data)
     return response.data
   },
 
   updateClient: async (id: number, data: ClientRequestDto): Promise<ClientResponseDto> => {
-    const response = await apiClient.put<ClientResponseDto>(`/v1/clients/${id}`, data)
+    const response = await apiClient.put<ClientResponseDto>(API_ENDPOINTS.CLIENTS.BY_ID(id), data)
     return response.data
   },
 
   deleteClient: async (id: number): Promise<void> => {
-    await apiClient.delete(`/v1/clients/${id}`)
+    await apiClient.delete(API_ENDPOINTS.CLIENTS.BY_ID(id))
   },
 
   getMe: async (): Promise<ClientResponseDto> => {
-    const response = await apiClient.get<ClientResponseDto>('/v1/clients/me')
+    const response = await apiClient.get<ClientResponseDto>(API_ENDPOINTS.CLIENTS.ME)
     return response.data
   },
 }

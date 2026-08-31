@@ -42,6 +42,29 @@ services:
       - keycloak-postgres
     restart: unless-stopped
 
+  # ── OCR Microservice ────────────────────────────────────────────────────────
+  # Python FastAPI + EasyOCR (Arabic + French) for Tunisian CIN card detection.
+  # First startup: downloads ~500 MB of OCR models (cached in easyocr_models volume).
+  ocr-service:
+    build:
+      context: ./ocr-service
+      dockerfile: Dockerfile
+    container_name: trustguard-ocr
+    ports:
+      - "8000:8000"
+    volumes:
+      - easyocr_models:/root/.EasyOCR   # Persist OCR model files across restarts
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s   # Allow time for model loading on first boot
+
 volumes:
   postgres_data:
   keycloak_postgres_data:
+  easyocr_models:          # Persistent cache for EasyOCR model files (~500 MB)

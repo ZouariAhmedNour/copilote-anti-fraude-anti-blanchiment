@@ -157,7 +157,6 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
-/** Filter nav groups to only show items the user's roles allow */
 export function getNavGroupsForRole(userRoles: string[]): NavGroup[] {
   return NAV_GROUPS
     .map((group) => ({

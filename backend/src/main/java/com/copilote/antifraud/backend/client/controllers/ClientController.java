@@ -2,8 +2,10 @@ package com.copilote.antifraud.backend.client.controllers;
 
 import com.copilote.antifraud.backend.auth.security.SecurityRoles;
 import com.copilote.antifraud.backend.client.dto.requests.ClientRequestDto;
+import com.copilote.antifraud.backend.client.dto.responses.CinOcrResponseDto;
 import com.copilote.antifraud.backend.client.dto.responses.ClientResponseDto;
 import com.copilote.antifraud.backend.client.service.ClientService;
+import com.copilote.antifraud.backend.client.service.OcrClientService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -14,10 +16,14 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 /**
  * REST controller exposing CRUD operations for the Client resource.
@@ -29,6 +35,7 @@ import org.springframework.web.bind.annotation.*;
 public class ClientController {
 
     private final ClientService clientService;
+    private final OcrClientService ocrClientService;
 
     @PreAuthorize(SecurityRoles.AGENT)
     @PostMapping
@@ -39,6 +46,22 @@ public class ClientController {
     @ApiResponse(responseCode = "409", description = "Email or identity number already exists")
     public ClientResponseDto createClient(@Valid @RequestBody ClientRequestDto requestDto) {
         return clientService.createClient(requestDto);
+    }
+
+    @PreAuthorize(SecurityRoles.AGENT)
+    @PostMapping(value = "/ocr-cin", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+        summary = "Extract identity data from a CIN card image",
+        description = "Uploads a Tunisian CIN card photo (JPG/PNG/WEBP) to the AI OCR microservice. " +
+                      "Returns extracted fields (CIN number, name, DOB, address) with confidence scores."
+    )
+    @ApiResponse(responseCode = "200", description = "CIN data successfully extracted")
+    @ApiResponse(responseCode = "415", description = "Unsupported file type")
+    @ApiResponse(responseCode = "503", description = "OCR service temporarily unavailable")
+    public CinOcrResponseDto extractCinData(
+            @Parameter(description = "CIN card image (JPG, PNG, WEBP — max 5 MB)")
+            @RequestParam("file") MultipartFile file) throws IOException {
+        return ocrClientService.extractCinData(file);
     }
 
     @PreAuthorize(SecurityRoles.AGENT)

@@ -1,29 +1,48 @@
+﻿/**
+ * LoginPage — Refactored with React Hook Form + Zod validation.
+ */
 import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useLogin } from '@/hooks/useLogin'
-import { colors } from '@/theme/tokens'
+import { useNotification } from '@/context/NotificationContext'
+import { colors, radius } from '@/theme/tokens'
+import { loginSchema, type LoginFormData } from '../schemas/auth.schema'
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [showPw, setShowPw] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const { mutate: login, isPending, error } = useLogin()
+  const { success } = useNotification()
 
   const from = (location.state as { from?: string })?.from || '/dashboard'
 
-  const handleSubmit = (e:  React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!email || !password) return
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  })
 
-    login(
-      { email, password },
-      { onSuccess: () => navigate(from, { replace: true }) }
-    )
+  const onSubmit = (data: LoginFormData) => {
+    login(data, {
+      onSuccess: () => {
+        success('Connexion réussie', 'Bienvenue sur la plateforme TrustGuard.')
+        navigate(from, { replace: true })
+      },
+    })
   }
 
-  const errorMessage = error?.response?.data?.message || (error ? 'Identifiants invalides ou serveur indisponible.' : null)
+  const errorMessage =
+    error?.response?.data?.message ||
+    (error ? 'Identifiants invalides ou serveur Keycloak indisponible.' : null)
 
   return (
     <div
@@ -62,33 +81,58 @@ export default function LoginPage() {
 
         {/* Card Form */}
         <div className="card" style={{ padding: '2rem' }}>
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            <div className="input-group">
-              <label htmlFor="email" className="input-label">Adresse email</label>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            {/* Email Field */}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="email" className="text-xs font-medium" style={{ color: colors.textMuted }}>
+                Adresse email
+              </label>
               <input
                 id="email"
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+                {...register('email')}
                 autoComplete="username"
                 placeholder="nom@organisation.io"
-                className="input"
+                style={{
+                  width: '100%',
+                  padding: '8px 12px',
+                  background: colors.bgBase,
+                  border: `1px solid ${errors.email ? colors.danger : colors.borderSubtle}`,
+                  borderRadius: radius.md,
+                  color: colors.textPrimary,
+                  fontSize: 14,
+                  outline: 'none',
+                }}
               />
+              {errors.email && (
+                <p style={{ fontSize: 11, color: colors.danger, margin: 0 }}>
+                  {errors.email.message}
+                </p>
+              )}
             </div>
 
-            <div className="input-group">
-              <label htmlFor="password" className="input-label">Mot de passe</label>
+            {/* Password Field */}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="password" className="text-xs font-medium" style={{ color: colors.textMuted }}>
+                Mot de passe
+              </label>
               <div className="relative">
                 <input
                   id="password"
                   type={showPw ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
+                  {...register('password')}
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  className="input pr-10"
+                  style={{
+                    width: '100%',
+                    padding: '8px 40px 8px 12px',
+                    background: colors.bgBase,
+                    border: `1px solid ${errors.password ? colors.danger : colors.borderSubtle}`,
+                    borderRadius: radius.md,
+                    color: colors.textPrimary,
+                    fontSize: 14,
+                    outline: 'none',
+                  }}
                 />
                 <button
                   type="button"
@@ -109,6 +153,11 @@ export default function LoginPage() {
                   )}
                 </button>
               </div>
+              {errors.password && (
+                <p style={{ fontSize: 11, color: colors.danger, margin: 0 }}>
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
             {errorMessage && (

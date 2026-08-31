@@ -1,4 +1,5 @@
-import apiClient from '@/api/client'
+﻿import apiClient from '@/api/client'
+import { API_ENDPOINTS } from '@/app/config/endpoints'
 import type { AppRole, UserStatus } from '@/theme/tokens'
 
 export interface UserResponseDto {
@@ -37,26 +38,26 @@ export interface UpdateUserRequestDto {
 
 export const usersApi = {
   getAllUsers: async (): Promise<UserResponseDto[]> => {
-    const response = await apiClient.get<UserResponseDto[]>('/users')
+    const response = await apiClient.get<UserResponseDto[]>(API_ENDPOINTS.USERS.BASE)
     return response.data
   },
 
   getUserById: async (id: string): Promise<UserResponseDto> => {
-    const response = await apiClient.get<UserResponseDto>(`/users/${id}`)
+    const response = await apiClient.get<UserResponseDto>(API_ENDPOINTS.USERS.BY_ID(id))
     return response.data
   },
 
   createUser: async (data: CreateUserRequestDto): Promise<UserResponseDto> => {
-    const response = await apiClient.post<UserResponseDto>('/users', data)
+    const response = await apiClient.post<UserResponseDto>(API_ENDPOINTS.USERS.BASE, data)
     return response.data
   },
 
   updateUser: async (id: string, data: UpdateUserRequestDto): Promise<UserResponseDto> => {
-    const response = await apiClient.put<UserResponseDto>(`/users/${id}`, data)
+    const response = await apiClient.put<UserResponseDto>(API_ENDPOINTS.USERS.BY_ID(id), data)
     return response.data
   },
 
   deleteUser: async (id: string): Promise<void> => {
-    await apiClient.delete(`/users/${id}`)
+    await apiClient.delete(API_ENDPOINTS.USERS.BY_ID(id))
   },
 }

@@ -9,9 +9,6 @@ import type { TokenResponse } from '@/modules/types/types'
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
 })
 
 apiClient.interceptors.request.use((config) => {
@@ -19,6 +16,14 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+
+  // Ne force 'application/json' que si ce n'est PAS un FormData
+  // (upload de fichier), sinon Axios ne peut pas générer le bon
+  // boundary pour multipart/form-data.
+  if (!(config.data instanceof FormData) && !config.headers['Content-Type']) {
+    config.headers['Content-Type'] = 'application/json'
+  }
+
   return config
 })
 

@@ -19,7 +19,6 @@ export default function PrivateLayout({ children }: PrivateLayoutProps) {
         collapsed={collapsed}
       />
 
-      {/* Main Content Area */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <Navbar
           onMenuToggle={() => setSidebarOpen((v) => !v)}
