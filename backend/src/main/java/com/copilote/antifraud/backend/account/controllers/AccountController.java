@@ -75,7 +75,7 @@ public class AccountController {
         return accountService.getAllAccounts(pageable);
     }
 
-    @PreAuthorize(SecurityRoles.SUPER_ADMIN )
+    @PreAuthorize("hasAnyRole('CLIENT','ANALYST','ADMIN','AUDITOR','SUPERVISOR','COMPLIANCE_OFFICER')")
     @GetMapping("/client/{clientId}")
     @Operation(summary = "List all accounts belonging to a client (paginated)")
     @ApiResponse(responseCode = "404", description = "Client not found")

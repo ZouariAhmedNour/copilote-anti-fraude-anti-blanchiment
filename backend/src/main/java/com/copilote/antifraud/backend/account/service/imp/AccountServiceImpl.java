@@ -25,7 +25,6 @@ import java.math.BigDecimal;
 @Service
 @RequiredArgsConstructor
 @Transactional
-@PreAuthorize(SecurityRoles.SUPER_ADMIN)
 public class AccountServiceImpl implements AccountService {
 
     private final AccountRepository accountRepository;

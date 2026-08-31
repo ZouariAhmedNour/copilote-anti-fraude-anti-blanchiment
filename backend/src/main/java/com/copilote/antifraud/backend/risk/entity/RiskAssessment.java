@@ -14,6 +14,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -97,6 +98,22 @@ public class RiskAssessment {
     @NotNull
     @Column(name = "factor_count", nullable = false)
     private Integer factorCount;
+
+    /**
+     * Decision d'alerte figee au moment de l'evaluation.
+     *
+     * <p>Persistee et non recalculee a la lecture : si l'administrateur descend
+     * le seuil d'alerte de HIGH a MEDIUM demain, les evaluations d'hier doivent
+     * continuer a temoigner de ce qui a ete decide hier (rapport section 12).</p>
+     */
+    @NotNull
+    @Column(name = "alert_triggered", nullable = false)
+    private Boolean alertTriggered;
+
+    /** Justification lisible de la decision, y compris quand aucune alerte n'est levee. */
+    @Size(max = 500)
+    @Column(name = "alert_reason", length = 500)
+    private String alertReason;
 
     @Column(name = "evaluated_at", nullable = false)
     private LocalDateTime evaluatedAt;

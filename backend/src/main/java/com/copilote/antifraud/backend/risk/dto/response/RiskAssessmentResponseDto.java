@@ -45,6 +45,13 @@ public class RiskAssessmentResponseDto {
     @Schema(description = "Libelle lisible du niveau", example = "RISQUE CRITIQUE")
     private String riskLevelLabel;
 
+    @Schema(description = "Une alerte a-t-elle ete declenchee pour cette transaction ?", example = "true")
+    private Boolean alertTriggered;
+
+    @Schema(description = "Justification de la decision d'alerte, dans les deux sens",
+            example = "Score 92/100 classe RISQUE CRITIQUE : au-dessus du seuil d'alerte configure.")
+    private String alertReason;
+
     @Schema(description = "False si le client n'a aucun profil comportemental", example = "true")
     private Boolean profileAvailable;
 

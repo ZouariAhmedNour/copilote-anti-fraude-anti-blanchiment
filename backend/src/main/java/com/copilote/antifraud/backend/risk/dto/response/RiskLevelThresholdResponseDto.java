@@ -31,4 +31,7 @@ public class RiskLevelThresholdResponseDto {
 
     @Schema(description = "Borne superieure incluse", example = "60")
     private Integer maxScore;
+
+    @Schema(description = "Un score classe a ce niveau declenche une alerte", example = "true")
+    private Boolean alertTrigger;
 }

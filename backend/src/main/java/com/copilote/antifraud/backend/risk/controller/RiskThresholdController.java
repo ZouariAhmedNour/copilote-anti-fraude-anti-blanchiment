@@ -33,8 +33,15 @@ public class RiskThresholdController {
 
     private final RiskThresholdService riskThresholdService;
 
+    /** Lecture du catalogue : tout le back-office, pour comprendre un score. */
+    private static final String CAN_READ =
+            "hasAnyRole('SUPER_ADMIN','ADMIN','ANALYST','SUPERVISOR','COMPLIANCE_OFFICER','AUDITOR')";
+
+    /** Retuner le moteur reste un acte d'administration. */
+    private static final String CAN_ADMIN = "hasAnyRole('SUPER_ADMIN','ADMIN')";
+
     @GetMapping
-    @PreAuthorize("hasAnyRole('ANALYST','ADMIN')")
+    @PreAuthorize(CAN_READ)
     @Operation(summary = "Lister les seuils de classification")
     @ApiResponse(responseCode = "200", description = "Seuils retournes, du plus bas au plus haut")
     public ResponseEntity<List<RiskLevelThresholdResponseDto>> getThresholds() {
@@ -42,7 +49,7 @@ public class RiskThresholdController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize(CAN_ADMIN)
     @Operation(summary = "Modifier les bornes d'un niveau",
             description = "Bornes incluses. Le chevauchement avec un autre niveau est refuse.")
     @ApiResponses({
