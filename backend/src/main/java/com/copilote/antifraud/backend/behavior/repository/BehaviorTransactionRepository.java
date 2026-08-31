@@ -1,6 +1,8 @@
 package com.copilote.antifraud.backend.behavior.repository;
 
+import com.copilote.antifraud.backend.behavior.repository.projection.TransactionFact;
 import com.copilote.antifraud.backend.transaction.entity.Transaction;
+import com.copilote.antifraud.backend.transaction.enums.TransactionStatus;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -10,72 +12,104 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Read-only access to {@link Transaction} for the behavior module.
+ * Acces en LECTURE SEULE a l'historique transactionnel, pour le module
+ * comportemental.
  *
- * <p>Kept separate from the transaction module's own repository so the behavior
- * module owns exactly the (aggregation) queries it needs, without widening the
- * transaction module's API. It extends the marker {@link Repository} interface,
- * exposing only these read methods.</p>
+ * <p>Etend {@link Repository} et non {@code JpaRepository} : le module
+ * comportemental n'a aucune raison de pouvoir ecrire ou supprimer des
+ * transactions, et l'interface marqueur garantit qu'aucun {@code save()} ou
+ * {@code delete()} n'est expose par accident.</p>
  *
- * <p>All history is filtered on {@link TransactionStatus#COMPLETED}: only settled
- * transactions describe real behavior. The client is reached through
- * {@code sourceAccount.client} and the country through {@code beneficiary.country},
- * matching the transaction module's mapping.</p>
+ * <p>Toutes les lectures passent par des projections : jamais d'entite
+ * {@code Transaction} materialisee.</p>
  */
 public interface BehaviorTransactionRepository extends Repository<Transaction, Long> {
 
     /**
-     * All settled transactions of a client within [start, end), oldest first.
-     * The beneficiary is fetched eagerly to build country/beneficiary habits
-     * without triggering lazy loads per row.
+     * Toutes les transactions d'un client sur {@code [start, end[}, triees par
+     * date croissante.
+     *
+     * <p>Une seule requete couvre la baseline ET la zone recente : le service
+     * decoupe ensuite en memoire. Deux requetes separees couteraient deux fois
+     * le meme parcours d'index.</p>
      */
     @Query("""
-            select t from Transaction t
-            join fetch t.beneficiary b
-            where t.sourceAccount.client.id = :clientId
+            select t.id                as id,
+                   sa.client.id        as clientId,
+                   t.amount            as amount,
+                   t.transactionDate   as transactionDate,
+                   b.id                as beneficiaryId,
+                   b.fullName          as beneficiaryName,
+                   b.country           as country
+            from Transaction t
+            join t.sourceAccount sa
+            join t.beneficiary b
+            where sa.client.id = :clientId
               and t.status = :status
               and t.transactionDate >= :start
               and t.transactionDate < :end
             order by t.transactionDate asc
             """)
-    List<Transaction> findClientHistory(@Param("clientId") Long clientId,
-                                        @Param("status") com.copilote.antifraud.backend.transaction.enums.TransactionStatus status,
-                                        @Param("start") LocalDateTime start,
-                                        @Param("end") LocalDateTime end);
+    List<TransactionFact> findFactsInWindow(@Param("clientId") Long clientId,
+                                            @Param("status") TransactionStatus status,
+                                            @Param("start") LocalDateTime start,
+                                            @Param("end") LocalDateTime end);
 
-    /** Distinct client ids that have at least one transaction in the given status. */
+    /** Une transaction precise, projetee avec son client proprietaire. */
     @Query("""
-            select distinct t.sourceAccount.client.id from Transaction t
-            where t.status = :status
+            select t.id                as id,
+                   sa.client.id        as clientId,
+                   t.amount            as amount,
+                   t.transactionDate   as transactionDate,
+                   b.id                as beneficiaryId,
+                   b.fullName          as beneficiaryName,
+                   b.country           as country
+            from Transaction t
+            join t.sourceAccount sa
+            join t.beneficiary b
+            where t.id = :transactionId
             """)
-    List<Long> findClientIdsWithTransactions(@Param("status") com.copilote.antifraud.backend.transaction.enums.TransactionStatus status);
-
-    /** Single transaction with its account, client and beneficiary graph loaded. */
-    @Query("""
-            select t from Transaction t
-            join fetch t.sourceAccount sa
-            join fetch sa.client c
-            join fetch t.beneficiary b
-            where t.id = :id
-            """)
-    Optional<Transaction> findByIdWithRelations(@Param("id") Long id);
+    Optional<TransactionFact> findFactById(@Param("transactionId") Long transactionId);
 
     /**
-     * Count of a client's settled transactions in [start, end), excluding one id
-     * (typically the transaction being analyzed, so it is not counted against
-     * itself when measuring frequency / burst).
+     * Horodatages des transactions du client sur {@code ]start, reference]},
+     * hors transaction analysee.
+     *
+     * <p>Remplace les deux {@code count(*)} de l'ancienne implementation (un
+     * pour la frequence sur 24 h, un pour la rafale sur 10 min) : une seule
+     * requete ramene les dates, et les deux compteurs sont derives en memoire.</p>
      */
     @Query("""
-            select count(t) from Transaction t
-            where t.sourceAccount.client.id = :clientId
+            select t.transactionDate
+            from Transaction t
+            join t.sourceAccount sa
+            where sa.client.id = :clientId
               and t.status = :status
-              and t.transactionDate >= :start
-              and t.transactionDate < :end
-              and t.id <> :excludeId
+              and t.transactionDate > :start
+              and t.transactionDate <= :reference
+              and t.id <> :excludedId
+            order by t.transactionDate asc
             """)
-    long countInWindowExcluding(@Param("clientId") Long clientId,
-                                @Param("status") com.copilote.antifraud.backend.transaction.enums.TransactionStatus status,
-                                @Param("start") LocalDateTime start,
-                                @Param("end") LocalDateTime end,
-                                @Param("excludeId") Long excludeId);
+    List<LocalDateTime> findDatesInWindowExcluding(@Param("clientId") Long clientId,
+                                                   @Param("status") TransactionStatus status,
+                                                   @Param("start") LocalDateTime start,
+                                                   @Param("reference") LocalDateTime reference,
+                                                   @Param("excludedId") Long excludedId);
+
+    /**
+     * Identifiants des clients ayant au moins une transaction dans la fenetre.
+     *
+     * <p>Borner sur la date evite de recalculer indefiniment les profils de
+     * clients inactifs depuis des mois.</p>
+     */
+    @Query("""
+            select distinct sa.client.id
+            from Transaction t
+            join t.sourceAccount sa
+            where t.status = :status
+              and t.transactionDate >= :start
+            order by sa.client.id asc
+            """)
+    List<Long> findClientIdsWithTransactionsSince(@Param("status") TransactionStatus status,
+                                                  @Param("start") LocalDateTime start);
 }

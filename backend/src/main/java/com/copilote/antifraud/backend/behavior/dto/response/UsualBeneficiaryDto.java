@@ -3,33 +3,35 @@ package com.copilote.antifraud.backend.behavior.dto.response;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * A beneficiary of the client's profile with its usage statistics.
- */
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Schema(description = "Beneficiaire observe dans le profil comportemental")
+@Schema(description = "Beneficiaire observe dans la baseline du client")
 public class UsualBeneficiaryDto {
 
-    @Schema(example = "1024")
+    @Schema(description = "Identifiant du beneficiaire", example = "37")
     private Long beneficiaryId;
 
-    @Schema(example = "Sami Ben Ali")
+    @Schema(description = "Libelle denormalise au moment du calcul", example = "STEG")
     private String beneficiaryName;
 
-    @Schema(description = "Nombre d'occurrences dans la fenetre", example = "5")
+    @Schema(description = "Nombre de virements vers ce beneficiaire dans la baseline", example = "6")
     private Integer occurrenceCount;
 
-    @Schema(description = "Part du volume (0..1)", example = "0.1200")
-    private BigDecimal share;
+    @Schema(description = "Jours calendaires distincts concernes : critere anti-rafale", example = "6")
+    private Integer distinctDays;
 
-    @Schema(description = "Vrai si le beneficiaire atteint le seuil d'habitude", example = "true")
+    @Schema(description = "Part des transactions de la baseline, entre 0 et 1", example = "0.4286")
+    private Double share;
+
+    @Schema(description = "Volume cumule verse a ce beneficiaire sur la baseline", example = "742.500")
+    private Double totalAmount;
+
+    @Schema(description = "Vrai si le beneficiaire a franchi tous les criteres de maturation", example = "true")
     private Boolean usual;
 
     private LocalDateTime firstSeen;

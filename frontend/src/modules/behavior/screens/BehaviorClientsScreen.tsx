@@ -1,165 +1,259 @@
-import { useMemo, useState } from "react";
-import type { ClientResponseDto } from "@/modules/clients/types";
-import { useClients, useClientSearch } from "@/modules/clients/hooks/useClients";
-import { pageWrap, actionRow, filterRow } from "@/styles/layouts";
-import { colors } from "@/theme/tokens";
-import BehaviorClientsTable from "../components/BehaviorClientsTable";
-import BehaviorStatusSummary from "../components/BehaviorStatusSummary";
-import { useBehaviorProfiles } from "../hooks/useBehaviorProfiles";
-import { useRebuildAllProfiles } from "../hooks/useRebuildProfile";
-import { BEHAVIOR_STATUS_RANK } from "../utils/severity";
-import { useRebuildClientProfile } from "../hooks/useRebuildClientProfile";
+// src/modules/behavior/screens/BehaviorClientsScreen.tsx
+import { useEffect, useMemo, useState } from 'react'
+import { AlertBanner, Button, Card, EmptyState, PageHeader, SectionHeader } from '@/components/ui'
+import { pageWrap } from '@/styles/layouts'
+import { colors, radius } from '@/theme/tokens'
+// Lecture seule du module du collegue : on consomme ses hooks, on n'y ecrit jamais.
+import { useClients, useSearchClients } from '@/modules/clients/hooks/useClients'
+import BehaviorClientsTable from '../components/BehaviorClientsTable'
+import BehaviorStatusSummary from '../components/BehaviorStatusSummary'
+import type { BehaviorProfileEntry } from '../hooks/useBehaviorProfiles'
+import { useBehaviorProfiles } from '../hooks/useBehaviorProfiles'
+import { useRebuildAllProfiles, useRebuildClientProfile } from '../hooks/useRebuildProfile'
+import type { BehaviorClientRef } from '../types'
+import { formatInt } from '../utils/format'
+import { httpMessage, httpStatus } from '../utils/httpError'
+import { BEHAVIOR_STATUS_RANK } from '../utils/severity'
+import { useBehaviorFiltersStore } from '@/app/store/useBehaviorFiltersStore'
 
-/** Reference stable : evite de recreer un tableau vide a chaque rendu. */
-const NO_CLIENTS: ClientResponseDto[] = [];
+interface Props {
+  name?: string
+}
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 10
 
-export default function BehaviorClientsScreen() {
-  const [page, setPage] = useState(0);
-  const [search, setSearch] = useState("");
-  const [sortByUrgency, setSortByUrgency] = useState(false);
+/** Reference stable : `?? []` creerait un tableau neuf a chaque rendu. */
+const NO_CLIENTS: BehaviorClientRef[] = []
 
-  const isSearching = search.trim().length > 1;
-  const listQuery = useClients(page, PAGE_SIZE);
-  const searchQuery = useClientSearch(search, 0, PAGE_SIZE);
-  const activeQuery = isSearching ? searchQuery : listQuery;
+/** En dessous de 2 caracteres on ne lance pas de recherche serveur. */
+const MIN_SEARCH_LENGTH = 2
 
-  const clients = activeQuery.data?.content ?? NO_CLIENTS;
-  const totalPages = activeQuery.data?.totalPages ?? 1;
+export default function BehaviorClientsScreen({ name }: Props) {
+  const {
+    page,
+    search,
+    sortByUrgency,
+    rebuildAllForbidden,
+    setSearch,
+    setSortByUrgency,
+    nextPage,
+    prevPage,
+    markRebuildAllForbidden,
+  } = useBehaviorFiltersStore()
 
-  // Les clients viennent du module clients ; le comportement vient d'ici.
-  const clientIds = useMemo(() => clients.map((client) => client.id), [clients]);
-  const { byClientId, isLoading: profilesLoading } = useBehaviorProfiles(clientIds);
+  /**
+   * Debounce de la recherche.
+   * Le `clearTimeout` du cleanup est indispensable : sans lui, chaque frappe
+   * programme une requete de plus au lieu de remplacer la precedente.
+   */
+  const [debouncedSearch, setDebouncedSearch] = useState(search)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350)
+    return () => clearTimeout(timer)
+  }, [search])
 
-  const rebuildMutation = useRebuildClientProfile();
-  const rebuildAllMutation = useRebuildAllProfiles();
+  const isSearching = debouncedSearch.length >= MIN_SEARCH_LENGTH
 
+  // Une seule des deux requetes est active a la fois : `enabled` evite de
+  // charger la page complete pendant qu'on filtre.
+  const listQuery = useClients(page, PAGE_SIZE, { enabled: !isSearching })
+  const searchQuery = useSearchClients(debouncedSearch, page, PAGE_SIZE)
+  const activeQuery = isSearching ? searchQuery : listQuery
+
+  const clients: BehaviorClientRef[] = activeQuery.data?.content ?? NO_CLIENTS
+  const totalPages = activeQuery.data?.totalPages ?? 0
+  const totalElements = activeQuery.data?.totalElements ?? 0
+
+  const clientIds = useMemo(() => clients.map((client) => client.id), [clients])
+  const { byClientId, isLoading: profilesLoading } = useBehaviorProfiles(clientIds)
+
+  const entries = useMemo(
+    () =>
+      clientIds
+        .map((clientId) => byClientId.get(clientId))
+        .filter((entry): entry is BehaviorProfileEntry => Boolean(entry)),
+    [clientIds, byClientId],
+  )
+
+  /**
+   * Tri « urgents d'abord », cote client seulement.
+   * Le backend sait compter les statuts (`/profiles/stats/status`) mais pas
+   * TRIER les clients par statut comportemental : ce tri ne porte donc que sur
+   * la PAGE affichee. C'est assume et annonce dans le libelle de la case a cocher.
+   */
   const orderedClients = useMemo(() => {
-    if (!sortByUrgency) return clients;
-    const rankOf = (clientId: number) => {
-      const status = byClientId.get(clientId)?.profile?.behaviorStatus;
-      return status ? BEHAVIOR_STATUS_RANK[status] : -1; // sans profil : en dernier
-    };
-    return [...clients].sort((a, b) => rankOf(b.id) - rankOf(a.id));
-  }, [clients, byClientId, sortByUrgency]);
+    if (!sortByUrgency) return clients
+    const rank = (client: BehaviorClientRef) => {
+      const profile = byClientId.get(client.id)?.profile
+      return profile ? (BEHAVIOR_STATUS_RANK[profile.behaviorStatus] ?? -1) : -1
+    }
+    return [...clients].sort((a, b) => rank(b) - rank(a))
+  }, [clients, sortByUrgency, byClientId])
 
-  const entries = clientIds
-    .map((clientId) => byClientId.get(clientId))
-    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+  const rebuildClient = useRebuildClientProfile()
+  const rebuildAll = useRebuildAllProfiles()
+
+  const rebuildingClientId = rebuildClient.isPending
+    ? (rebuildClient.variables?.clientId ?? null)
+    : null
+
+  const handleRebuildAll = () => {
+    rebuildAll.mutate(undefined, {
+      onError: (error) => {
+        // L'endpoint n'accepte que SUPER_ADMIN et ADMIN : un ANALYST, un
+        // SUPERVISOR ou un COMPLIANCE_OFFICER recoit un 403 alors qu'il a le
+        // droit de recalculer client par client. On memorise le refus pour ne
+        // plus proposer l'action.
+        if (httpStatus(error) === 403) markRebuildAllForbidden()
+      },
+    })
+  }
+
+  const isEmpty = !activeQuery.isLoading && orderedClients.length === 0
 
   return (
     <div className={pageWrap}>
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900">Comportement client</h1>
-          <p className="text-sm text-slate-500">
-            Profils comportementaux : statut, échantillon analysé et recalcul des habitudes.
-          </p>
-        </div>
+      <PageHeader
+        title={name ?? 'Profil comportemental'}
+        subtitle="Habitudes de paiement des clients et écarts détectés"
+        breadcrumb={['TrustGuard', 'Opérations', 'Profil comportemental']}
+        actions={
+          rebuildAllForbidden ? null : (
+            <Button variant="secondary" size="sm" onClick={handleRebuildAll} disabled={rebuildAll.isPending}>
+              {rebuildAll.isPending ? 'Recalcul en cours…' : 'Recalculer tous les profils'}
+            </Button>
+          )
+        }
+      />
 
-        <div className={actionRow}>
-          {/* TODO: masquer ce bouton si l'utilisateur n'est pas ADMIN —
-              POST /v1/behavior/profiles/rebuild-all est @PreAuthorize hasRole('ADMIN'),
-              un ANALYST recevra un 403. */}
-          <button
-            onClick={() => rebuildAllMutation.mutate(undefined)}
-            disabled={rebuildAllMutation.isPending}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-            style={{ backgroundColor: colors.teal }}
-          >
-            {rebuildAllMutation.isPending ? "Recalcul en cours..." : "Recalculer tous les profils"}
-          </button>
-        </div>
-      </div>
-
-      {rebuildAllMutation.isSuccess && (
-        <p className="text-sm text-emerald-600">
-          {rebuildAllMutation.data} profil(s) recalculé(s) avec succès.
-        </p>
-      )}
-      {rebuildAllMutation.isError && (
-        <p className="text-sm text-rose-600">
-          Recalcul global refusé ou en échec. Cette action est réservée au rôle ADMIN.
-        </p>
-      )}
-      {rebuildMutation.isError && (
-        <p className="text-sm text-rose-600">
-          Le recalcul de ce profil a échoué. Le client a-t-il des transactions terminées ?
-        </p>
+      {activeQuery.isError && (
+        <AlertBanner
+          type="danger"
+          title="Chargement impossible"
+          message={httpMessage(activeQuery.error, 'La liste des clients est indisponible.')}
+        />
       )}
 
-      <BehaviorStatusSummary entries={entries} />
+      {rebuildAll.isError && (
+        <AlertBanner
+          type={httpStatus(rebuildAll.error) === 403 ? 'warning' : 'danger'}
+          title={
+            httpStatus(rebuildAll.error) === 403
+              ? 'Action réservée aux administrateurs'
+              : 'Recalcul global impossible'
+          }
+          message={
+            httpStatus(rebuildAll.error) === 403
+              ? "Le recalcul de tous les profils exige le rôle ADMIN ou SUPER_ADMIN. Tu peux en revanche recalculer les profils un par un depuis le tableau."
+              : httpMessage(rebuildAll.error)
+          }
+          onClose={() => rebuildAll.reset()}
+        />
+      )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className={filterRow}>
+      {rebuildAll.isSuccess && (
+        <AlertBanner
+          type="success"
+          title="Recalcul terminé"
+          message={`${formatInt(rebuildAll.data)} profil(s) recalculé(s).`}
+          onClose={() => rebuildAll.reset()}
+        />
+      )}
+
+      {rebuildClient.isError && (
+        <AlertBanner
+          type="danger"
+          title="Recalcul du profil impossible"
+          message={httpMessage(rebuildClient.error)}
+          onClose={() => rebuildClient.reset()}
+        />
+      )}
+
+      <BehaviorStatusSummary entries={entries} isLoading={profilesLoading} />
+
+      <Card>
+        <SectionHeader
+          title="Clients surveillés"
+          subtitle={
+            isSearching
+              ? `Résultats pour « ${debouncedSearch} » — ${formatInt(totalElements)} client(s)`
+              : `${formatInt(totalElements)} client(s) au total — les compteurs ci-dessus portent sur la page affichée`
+          }
+        />
+
+        <div className="flex flex-wrap items-center gap-3 mb-4">
           <input
+            type="search"
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(0);
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Rechercher par nom de famille…"
+            className="flex-1 min-w-[220px] px-3 py-2 text-sm outline-none"
+            style={{
+              background: colors.bgBase,
+              color: colors.textPrimary,
+              border: `1px solid ${colors.borderMedium}`,
+              borderRadius: radius.md,
             }}
-            placeholder="Rechercher par nom de famille..."
-            className="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-auto"
           />
 
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+          <label
+            className="flex items-center gap-2 text-xs cursor-pointer select-none"
+            style={{ color: colors.textSecondary }}
+          >
             <input
               type="checkbox"
               checked={sortByUrgency}
               onChange={(event) => setSortByUrgency(event.target.checked)}
-              className="h-4 w-4 rounded border-slate-300"
+              className="w-4 h-4 cursor-pointer"
+              style={{ accentColor: colors.teal }}
             />
-            Trier par urgence
-            <span className="text-xs text-slate-400">(page courante)</span>
+            Trier par urgence (page courante)
           </label>
-
-          {profilesLoading && (
-            <span className="text-xs text-slate-400">Chargement des profils...</span>
-          )}
         </div>
 
-        <div className="mt-4">
-          {activeQuery.isLoading ? (
-            <p className="py-8 text-center text-sm text-slate-400">Chargement...</p>
-          ) : activeQuery.isError ? (
-            <p className="py-8 text-center text-sm text-rose-600">
-              Impossible de charger la liste des clients.
-            </p>
-          ) : (
-            <BehaviorClientsTable
-              clients={orderedClients}
-              profiles={byClientId}
-              rebuildingClientId={
-                rebuildMutation.isPending ? rebuildMutation.variables?.clientId ?? null : null
-              }
-              onRebuild={(clientId) => rebuildMutation.mutate({ clientId })}
-            />
-          )}
-        </div>
+        {isEmpty ? (
+          <EmptyState
+            title={isSearching ? 'Aucun client trouvé' : 'Aucun client à surveiller'}
+            desc={
+              isSearching
+                ? `Aucun résultat pour « ${debouncedSearch} ». Vérifie l’orthographe du nom de famille.`
+                : "Aucun client n'est enregistré pour l'instant."
+            }
+          />
+        ) : (
+          <BehaviorClientsTable
+            clients={orderedClients}
+            byClientId={byClientId}
+            isLoading={activeQuery.isLoading}
+            rebuildingClientId={rebuildingClientId}
+            onRebuild={(clientId) => rebuildClient.mutate({ clientId })}
+          />
+        )}
 
-        {!isSearching && (
-          <div className="mt-4 flex items-center justify-between text-sm text-slate-500">
-            <button
-              disabled={page === 0}
-              onClick={() => setPage((current) => Math.max(0, current - 1))}
-              className="rounded-md border border-slate-200 px-3 py-1.5 disabled:opacity-40"
-            >
-              Précédent
-            </button>
-            <span>
-              Page {page + 1} / {totalPages || 1}
+        {totalPages > 1 && (
+          <div
+            className="flex items-center justify-between gap-3 pt-4 mt-4"
+            style={{ borderTop: `1px solid ${colors.borderSubtle}` }}
+          >
+            <span className="text-xs" style={{ color: colors.textMuted }}>
+              Page {page + 1} sur {totalPages}
             </span>
-            <button
-              disabled={page + 1 >= totalPages}
-              onClick={() => setPage((current) => current + 1)}
-              className="rounded-md border border-slate-200 px-3 py-1.5 disabled:opacity-40"
-            >
-              Suivant
-            </button>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => prevPage()} disabled={page === 0}>
+                Précédent
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => nextPage(totalPages)}
+                disabled={page >= totalPages - 1}
+              >
+                Suivant
+              </Button>
+            </div>
           </div>
         )}
-      </div>
+      </Card>
     </div>
-  );
+  )
 }

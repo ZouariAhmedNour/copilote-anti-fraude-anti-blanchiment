@@ -1,5 +1,6 @@
 package com.copilote.antifraud.backend.exception;
 
+import com.copilote.antifraud.backend.behavior.exception.ProfileNotAvailableException;
 import com.copilote.antifraud.backend.beneficiary.exception.BeneficiaryNotFoundException;
 import com.copilote.antifraud.backend.beneficiary.exception.InvalidBeneficiaryException;
 import com.copilote.antifraud.backend.auth.exception.InvalidCredentialsException;
@@ -28,6 +29,31 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(
             ResourceNotFoundException ex,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage(),
+                request,
+                null
+        );
+    }
+
+    /**
+     * Profil comportemental ou transaction introuvable -> 404.
+     *
+     * Pourquoi ce handler est INDISPENSABLE : ProfileNotAvailableException porte
+     * deja @ResponseStatus(NOT_FOUND), mais cette annotation n'est lue que par
+     * le ResponseStatusExceptionResolver, que Spring consulte APRES
+     * l'ExceptionHandlerExceptionResolver. Le @ExceptionHandler(Exception.class)
+     * de cette meme classe gagne donc la course et renvoie un 500. Le front,
+     * qui distingue « pas encore de profil » (etat vide normal) d'une vraie
+     * panne sur le code HTTP, affichait une banniere rouge a la place de
+     * l'invitation a lancer le calcul.
+     */
+    @ExceptionHandler(ProfileNotAvailableException.class)
+    public ResponseEntity<ErrorResponse> handleProfileNotAvailable(
+            ProfileNotAvailableException ex,
             HttpServletRequest request) {
 
         return buildResponse(

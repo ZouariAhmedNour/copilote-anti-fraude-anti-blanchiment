@@ -1,30 +1,40 @@
 package com.copilote.antifraud.backend.behavior.enums;
 
 /**
- * Overall behavioral state of a client's transaction profile.
- *
- * <p>This is a qualitative label derived from the materialized snapshot. It is
- * intentionally decoupled from any risk score: the behavior module only
- * describes the client, while the future {@code risk} module turns signals into
- * points.</p>
+ * Etat du profil comportemental d'un client, tel que derive de la comparaison
+ * entre sa <b>baseline</b> (historique mature) et sa <b>zone recente</b>.
  */
 public enum BehaviorStatus {
 
-    /** Fewer than the configured minimum number of transactions: profile not reliable yet. */
+    /**
+     * Baseline trop pauvre pour servir de reference
+     * (moins de {@code behavior.min-sample-size} transactions).
+     * Aucune conclusion comportementale n'est possible.
+     */
     INSUFFICIENT_DATA,
 
-    /** Regular, low-dispersion behavior. */
+    /** Montants regroupes et pas de derive recente : comportement previsible. */
     STABLE,
 
-    /** Recent activity diverges from the historical baseline (spending is shifting). */
+    /**
+     * Le comportement recent s'ecarte de la baseline (volume, rythme ou
+     * montants), ou la dispersion est intermediaire. Derive, pas alerte.
+     */
     CHANGING,
 
-    /** High dispersion / irregular pattern without being clearly fraudulent. */
+    /** Dispersion des montants elevee : le client n'a pas de montant de reference. */
     UNUSUAL,
 
     /**
-     * Reserved for the risk module. The behavior module never assigns this value;
-     * it exists so the enum contract matches the functional report.
+     * Au moins une transaction de la zone recente presente un ecart critique
+     * par rapport a la baseline (score agrege &gt;=
+     * {@code behavior.high-risk-score-threshold}).
+     *
+     * <p><b>Il s'agit d'une intensite comportementale, pas d'un score de
+     * risque metier.</b> Le module {@code risk} reste seul responsable de la
+     * ponderation reglementaire, du montant d'exposition et de la decision
+     * (blocage, declaration). Ce statut dit "ce client vient de faire quelque
+     * chose qui ne lui ressemble pas du tout", rien de plus.</p>
      */
     HIGH_RISK
 }

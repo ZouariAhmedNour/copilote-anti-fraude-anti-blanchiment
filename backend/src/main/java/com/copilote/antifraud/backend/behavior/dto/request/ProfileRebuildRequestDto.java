@@ -6,20 +6,30 @@ import jakarta.validation.constraints.Min;
 import lombok.*;
 
 /**
- * Optional body for a profile rebuild. When {@code windowDays} is null, the
- * configured default ({@code behavior.window-days}) is used.
+ * Surcharges ponctuelles pour un recalcul.
+ * Les deux champs sont optionnels : {@code null} signifie "garder la valeur
+ * configuree dans {@code behavior.*}".
  */
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Schema(description = "Parametres optionnels de recalcul d'un profil comportemental")
+@Schema(description = "Parametres optionnels d'un recalcul de profil")
 public class ProfileRebuildRequestDto {
 
-    @Min(value = 1, message = "windowDays doit etre >= 1")
-    @Max(value = 3650, message = "windowDays doit etre <= 3650")
-    @Schema(description = "Longueur de la fenetre glissante en jours. Si absent, la valeur par defaut est utilisee.",
-            example = "90")
+    @Min(value = 1, message = "windowDays doit etre au moins 1")
+    @Max(value = 3650, message = "windowDays ne peut depasser 3650")
+    @Schema(description = "Profondeur d'historique a considerer, en jours", example = "90")
     private Integer windowDays;
+
+    @Min(value = 0, message = "maturityDays doit etre positif ou nul")
+    @Max(value = 365, message = "maturityDays ne peut depasser 365")
+    @Schema(description = """
+            Duree de la zone recente exclue de la baseline, en jours.
+            Doit rester strictement inferieure a windowDays.
+            Mettre 0 desactive le decalage : a reserver a des tests, car la
+            baseline peut alors absorber une attaque en cours.
+            """, example = "7")
+    private Integer maturityDays;
 }

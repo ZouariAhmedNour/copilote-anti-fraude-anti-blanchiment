@@ -7,17 +7,23 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * A beneficiary used by a client during the profile window.
+ * Beneficiaire observe dans la baseline d'un client.
  *
- * <p>We store the beneficiary id plus a denormalized display name for
- * explainability. There is deliberately no JPA relation / DB foreign key to the
- * {@code beneficiary} table so the two modules stay decoupled and deleting a
- * beneficiary cannot break the snapshot.</p>
+ * <p>Volontairement sans cle etrangere vers {@code beneficiary} : la
+ * suppression d'un beneficiaire ne doit pas casser le snapshot comportemental,
+ * d'ou le libelle denormalise {@code beneficiaryName}.</p>
+ *
+ * <p>Comme pour les pays, {@code usual} exige un etalement sur plusieurs jours
+ * distincts : c'est ce qui empeche une serie de virements rapproches vers un
+ * destinataire inconnu de se declarer habituelle.</p>
  */
 @Entity
 @Table(
         name = "behavior_profile_beneficiary",
-        uniqueConstraints = @UniqueConstraint(name = "uq_bpb_profile_beneficiary", columnNames = {"profile_id", "beneficiary_id"}),
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_bpb_profile_beneficiary",
+                columnNames = {"profile_id", "beneficiary_id"}
+        ),
         indexes = @Index(name = "idx_bpb_profile", columnList = "profile_id")
 )
 @Getter
@@ -31,7 +37,7 @@ public class BehaviorProfileBeneficiary {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "profile_id", nullable = false)
     private ClientBehaviorProfile profile;
 
@@ -44,8 +50,16 @@ public class BehaviorProfileBeneficiary {
     @Column(name = "occurrence_count", nullable = false)
     private Integer occurrenceCount;
 
-    @Column(name = "share", precision = 5, scale = 4, nullable = false)
+    /** Jours calendaires distincts pendant lesquels ce beneficiaire a ete paye. */
+    @Column(name = "distinct_days", nullable = false)
+    private Integer distinctDays;
+
+    @Column(name = "share", nullable = false, precision = 5, scale = 4)
     private BigDecimal share;
+
+    /** Volume cumule verse a ce beneficiaire sur la baseline. */
+    @Column(name = "total_amount", precision = 19, scale = 2)
+    private BigDecimal totalAmount;
 
     @Column(name = "first_seen")
     private LocalDateTime firstSeen;
@@ -55,4 +69,24 @@ public class BehaviorProfileBeneficiary {
 
     @Column(name = "usual", nullable = false)
     private Boolean usual;
+
+    @PrePersist
+    @PreUpdate
+    void onWrite() {
+        if (occurrenceCount == null) {
+            occurrenceCount = 0;
+        }
+        if (distinctDays == null) {
+            distinctDays = 0;
+        }
+        if (share == null) {
+            share = BigDecimal.ZERO;
+        }
+        if (totalAmount == null) {
+            totalAmount = BigDecimal.ZERO;
+        }
+        if (usual == null) {
+            usual = Boolean.FALSE;
+        }
+    }
 }
