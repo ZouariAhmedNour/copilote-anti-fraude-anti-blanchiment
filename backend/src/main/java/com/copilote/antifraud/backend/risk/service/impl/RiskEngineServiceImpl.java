@@ -9,6 +9,7 @@ import com.copilote.antifraud.backend.risk.dto.response.RiskScreeningResponseDto
 import com.copilote.antifraud.backend.risk.entity.RiskAssessment;
 import com.copilote.antifraud.backend.risk.entity.RiskFactor;
 import com.copilote.antifraud.backend.risk.enums.RiskRuleType;
+import com.copilote.antifraud.backend.risk.event.AlertTriggeredEvent;
 import com.copilote.antifraud.backend.risk.repository.RiskAssessmentRepository;
 import com.copilote.antifraud.backend.risk.repository.RiskFactorRepository;
 import com.copilote.antifraud.backend.risk.scoring.RiskScoringResult;
@@ -16,6 +17,7 @@ import com.copilote.antifraud.backend.risk.service.RiskEngineService;
 import com.copilote.antifraud.backend.risk.service.RiskScoringService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +42,12 @@ import java.util.List;
  * Acceptable ici : le screening est declenche par un analyste, pas par un flux
  * concurrent. A revoir si le moteur devient appele a l'insertion de chaque
  * transaction.</p>
+ *
+ * <p><b>Alerte et dossier d'investigation</b> : cette classe se contente de
+ * PUBLIER un {@link AlertTriggeredEvent}. Elle ne connait pas le module
+ * investigation et ne doit jamais le connaitre. Le consommateur ecoute en
+ * {@code AFTER_COMMIT}, donc apres que l'evaluation est definitivement en
+ * base : si l'ouverture de dossier echoue, l'evaluation reste acquise.</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -57,6 +65,15 @@ public class RiskEngineServiceImpl implements RiskEngineService {
     private final RiskScoringService riskScoringService;
     private final RiskAssessmentRepository assessmentRepository;
     private final RiskFactorRepository factorRepository;
+
+    /**
+     * Publication de l'alerte vers les modules en aval.
+     *
+     * <p>{@code ApplicationEventPublisher} est fourni par Spring : aucune
+     * dependance nouvelle, et surtout aucun import du module investigation
+     * ici.</p>
+     */
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public RiskAssessmentResponseDto evaluateTransaction(Long transactionId) {
@@ -132,7 +149,7 @@ public class RiskEngineServiceImpl implements RiskEngineService {
     /**
      * Analyse, tarife, tranche et persiste. Un seul chemin d'ecriture pour
      * {@code evaluateTransaction} et {@code screenTransaction} : les deux
-     * endpoints ne peuvent pas divergerdans leur decision.
+     * endpoints ne peuvent pas diverger dans leur decision.
      */
     private Evaluation evaluate(Long transactionId) {
         // Leve ProfileNotAvailableException si la transaction n'existe pas -> 404,
@@ -175,6 +192,25 @@ public class RiskEngineServiceImpl implements RiskEngineService {
             log.info("ALERTE transaction {} (client {}) : score {} ({}), {} facteur(s){} - {}",
                     transactionId, saved.getClientId(), saved.getTotalScore(), saved.getRiskLevel(),
                     factors.size(), isUpdate ? " [reevaluation]" : "", saved.getAlertReason());
+
+            // ----------------------------------------------------------
+            // Notification des modules en aval.
+            //
+            // publishEvent est appele DANS la transaction, mais l'ecoute se
+            // fait en AFTER_COMMIT : rien n'est notifie si cette transaction
+            // finit par echouer. C'est exactement le comportement voulu — pas
+            // de dossier ouvert pour une alerte qui n'a jamais existe.
+            // ----------------------------------------------------------
+            eventPublisher.publishEvent(new AlertTriggeredEvent(
+                    saved.getId(),
+                    saved.getTransactionId(),
+                    saved.getClientId(),
+                    saved.getTotalScore(),
+                    saved.getRiskLevel(),
+                    saved.getAlertReason(),
+                    saved.getEvaluatedAt(),
+                    isUpdate
+            ));
         } else {
             log.info("Transaction {} evaluee sans alerte : score {} ({}), {} facteur(s){}",
                     transactionId, saved.getTotalScore(), saved.getRiskLevel(),

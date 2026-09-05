@@ -6,6 +6,8 @@ import com.copilote.antifraud.backend.beneficiary.exception.InvalidBeneficiaryEx
 import com.copilote.antifraud.backend.auth.exception.InvalidCredentialsException;
 import com.copilote.antifraud.backend.client.exception.DuplicateResourceException;
 import com.copilote.antifraud.backend.client.exception.ResourceNotFoundException;
+import com.copilote.antifraud.backend.common.config.BusinessRuleException;
+import com.copilote.antifraud.backend.investigation.copilot.exception.CopilotUnavailableException;
 import com.copilote.antifraud.backend.risk.exception.RiskConfigurationException;
 import com.copilote.antifraud.backend.user.exception.EmailAlreadyExistsException;
 import com.copilote.antifraud.backend.user.exception.KeycloakUserAlreadyLinkedException;
@@ -204,19 +206,6 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ErrorResponse> handleIllegalState(
-            IllegalStateException ex,
-            HttpServletRequest request) {
-
-        return buildResponse(
-                HttpStatus.SERVICE_UNAVAILABLE,
-                ex.getMessage(),
-                request,
-                null
-        );
-    }
-
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(
             IllegalArgumentException ex,
@@ -288,5 +277,82 @@ public class GlobalExceptionHandler {
                 request,
                 null
         );
+    }
+
+    /**
+     * Regle metier violee -> 400.
+     *
+     * Ce handler corrige un bug anterieur au module investigation.
+     * BusinessRuleException porte @ResponseStatus(BAD_REQUEST) depuis le debut,
+     * mais cette annotation n'est lue que par le ResponseStatusExceptionResolver,
+     * consulte APRES l'ExceptionHandlerExceptionResolver. Le
+     * @ExceptionHandler(Exception.class) de cette classe gagnait donc la course.
+     *
+     * Consequence concrete : toutes les regles metier du module beneficiary
+     * renvoyaient un 500 « An unexpected error occurred » au lieu d'un 400.
+     * « Beneficiary with RIB ... already exists » et « Beneficiary full name is
+     * required » arrivaient au front comme des pannes serveur, leur message
+     * explicatif noye dans le texte generique.
+     *
+     * Troisieme occurrence du meme piege, apres ProfileNotAvailableException et
+     * RiskConfigurationException. Toute nouvelle exception metier de ce projet a
+     * besoin de son handler explicite ICI : le @ResponseStatus seul ne suffira
+     * jamais tant que le @ExceptionHandler(Exception.class) est present. Et ce
+     * handler doit rester dans cette classe — un @ExceptionHandler place sur la
+     * classe d'exception elle-meme n'est jamais scanne par Spring.
+     */
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ErrorResponse> handleBusinessRule(
+            BusinessRuleException ex,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage(),
+                request,
+                null
+        );
+    }
+
+    /**
+     * Copilote indisponible -> 503.
+     *
+     * Quatrieme occurrence du piege decrit au-dessus, et cette fois l'exception
+     * ne porte meme PAS de @ResponseStatus : CopilotUnavailableException est une
+     * RuntimeException nue, precisement parce qu'une annotation aurait donne
+     * l'illusion d'un statut correct alors que le
+     * @ExceptionHandler(Exception.class) l'aurait de toute facon emportee. Sans ce
+     * handler, une cle d'API absente ou un quota Groq atteint remontait en 500
+     * « An unexpected error occurred ».
+     *
+     * 503 et non 500, et la difference n'est pas cosmetique. Un 500 dit « le
+     * backend est casse » : l'analyste ferme l'ecran et ouvre un ticket. Un 503
+     * dit « le service d'IA ne repond pas en ce moment » : le reste du dossier —
+     * les alertes, les scores, les verdicts — reste utilisable, et la conduite a
+     * tenir est de reessayer ou de travailler sans le copilote. C'est aussi le
+     * statut que les proxys et les clients HTTP savent traiter comme temporaire.
+     *
+     * Retry-After a 30 s : indication au front, pas une promesse. Elle couvre le
+     * cas le plus courant, une limite de debit du fournisseur.
+     *
+     * Le message de l'exception est repris tel quel : il est construit par
+     * GroqClient pour etre lisible par un analyste (« Quota Groq atteint »,
+     * « Cle d'API Groq refusee ») et ne contient JAMAIS la cle elle-meme, ni le
+     * contenu de la conversation.
+     */
+    @ExceptionHandler(CopilotUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleCopilotUnavailable(
+            CopilotUnavailableException ex,
+            HttpServletRequest request) {
+
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header("Retry-After", "30")
+                .body(buildResponse(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        ex.getMessage(),
+                        request,
+                        null
+                ).getBody());
     }
 }

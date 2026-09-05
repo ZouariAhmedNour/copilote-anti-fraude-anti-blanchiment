@@ -85,7 +85,21 @@ export const NAV_GROUPS: NavGroup[] = [
         label: 'Investigations',
         path: '/investigations',
         icon: <Icons.Investigations />,
-        allowedRoles: [RoleEnum.SUPER_ADMIN, RoleEnum.ADMIN, RoleEnum.COMPLIANCE_OFFICER, RoleEnum.SUPERVISOR, RoleEnum.ANALYST],
+        // AUDITOR est present ici alors qu'il est absent du volet Risque juste
+        // au-dessus, et c'est voulu : le backend lui ouvre la LECTURE des
+        // dossiers (`GET /cases/**`) et lui refuse seulement les trois `PATCH`.
+        // Les ecrans masquent deja les actions d'ecriture via `canWrite`. Sans
+        // cette ligne, la route `investigations` accepterait AUDITOR (voir
+        // modules/investigations/routes/index.ts) mais aucun lien ne l'y
+        // menerait : un ecran accessible et introuvable.
+        allowedRoles: [
+          RoleEnum.SUPER_ADMIN,
+          RoleEnum.ADMIN,
+          RoleEnum.COMPLIANCE_OFFICER,
+          RoleEnum.SUPERVISOR,
+          RoleEnum.ANALYST,
+          RoleEnum.AUDITOR,
+        ],
       },
        {
         // Volet « Profil comportemental » — c'est cet ecran qui affiche la liste
