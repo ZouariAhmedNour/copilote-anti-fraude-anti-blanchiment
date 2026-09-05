@@ -19,6 +19,7 @@ function buildUser(accessToken: string): AuthUser | null {
     const claims = decodeJwt<any>(accessToken)
     return {
       sub: claims.sub,
+      username: claims.preferred_username ?? claims.sub,
       email: claims.email,
       firstName: claims.given_name,
       lastName: claims.family_name,
