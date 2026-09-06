@@ -3,7 +3,7 @@ import { Outlet } from 'react-router-dom'
 
 export default function PublicLayout({ children }: { children?: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#0B1220]">
+    <div className="min-h-screen" style={{ background: 'var(--bg-base)' }}>
       {children || <Outlet />}
     </div>
   )

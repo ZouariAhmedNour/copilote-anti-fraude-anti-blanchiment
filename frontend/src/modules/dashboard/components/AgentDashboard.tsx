@@ -1,4 +1,4 @@
-﻿/**
+/**
  * AgentDashboard — Specific dashboard for Bank Agents (client & account operations).
  */
 import { useNavigate } from 'react-router-dom'
@@ -122,7 +122,7 @@ export function AgentDashboard() {
               {recentClients.map((c) => (
                 <div
                   key={c.id}
-                  className="list-row -mx-5 px-5 hover:bg-white/[0.02] cursor-pointer"
+                  className="list-row -mx-5 px-5 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
                   onClick={() => navigate('/clients')}
                 >
                   <div className="avatar avatar-md shrink-0" style={{ background: colors.teal, color: colors.bgBase }}>

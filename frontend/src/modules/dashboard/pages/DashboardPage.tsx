@@ -1,4 +1,4 @@
-﻿/**
+/**
  * DashboardPage — Role-aware dashboard orchestrator.
  *
  * ARCHITECTURE (Best Practices):
@@ -56,8 +56,12 @@ export default function DashboardPage() {
               <span>Surveillance active</span>
             </div>
             <span
-              className="text-xs font-mono px-2 py-1 rounded bg-white/[0.03] border border-white/10"
-              style={{ color: colors.textMuted }}
+              className="text-xs font-mono px-2 py-1 rounded border"
+              style={{
+                background: 'var(--bg-elevated)',
+                borderColor: 'var(--border-subtle)',
+                color: colors.textMuted,
+              }}
             >
               {currentTime.toLocaleTimeString('fr-FR')}
             </span>

@@ -56,7 +56,7 @@ export default function NotificationsPage() {
           <button
             type="button"
             onClick={markAllAsRead}
-            className="px-4 py-2 rounded-xl text-xs font-semibold border transition-colors hover:bg-white/5"
+            className="px-4 py-2 rounded-xl text-xs font-semibold border transition-colors hover:bg-[var(--bg-elevated)]"
             style={{ borderColor: colors.borderMedium, color: colors.textSecondary }}
           >
             Tout marquer comme lu
@@ -132,15 +132,18 @@ export default function NotificationsPage() {
             type="checkbox"
             checked={unreadOnly}
             onChange={(e) => setUnreadOnly(e.target.checked)}
-            className="rounded border-gray-700 bg-gray-900 text-teal-400"
+            className="rounded accent-teal-500 cursor-pointer"
           />
           Afficher uniquement non lues
         </label>
       </div>
 
       <div
-        className="rounded-2xl border divide-y divide-white/5 overflow-hidden shadow-sm"
-        style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
+        className="rounded-2xl border divide-y overflow-hidden shadow-sm"
+        style={{
+          background: colors.bgSurface,
+          borderColor: colors.borderSubtle,
+        }}
       >
         {loadingNotifications ? (
           <div className="p-12 text-center" style={{ color: colors.textMuted }}>
@@ -160,9 +163,10 @@ export default function NotificationsPage() {
             <div
               key={item.id}
               onClick={() => handleItemClick(item)}
-              className="p-4 flex items-start justify-between gap-4 cursor-pointer transition-colors hover:bg-white/[0.02]"
+              className="p-4 flex items-start justify-between gap-4 cursor-pointer transition-colors hover:bg-[var(--bg-elevated)]"
               style={{
-                background: item.isRead ? 'transparent' : 'rgba(45, 212, 191, 0.04)',
+                background: item.isRead ? 'transparent' : colors.tealBg,
+                borderBottom: `1px solid ${colors.borderSubtle}`,
               }}
             >
               <div className="flex items-start gap-3.5 flex-1 min-w-0">

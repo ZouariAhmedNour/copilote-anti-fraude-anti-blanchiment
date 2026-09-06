@@ -1,6 +1,5 @@
 import { useAuth } from '@/modules/auth/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
-import { colors } from '@/theme/tokens'
 import NotificationPopover from './NotificationPopover'
 
 interface NavbarProps {
@@ -19,22 +18,21 @@ export default function Navbar({ onMenuToggle, onCollapseToggle, collapsed }: Na
   return (
     <header
       id="main-navbar"
-      className="sticky top-0 z-30 h-16 flex items-center gap-4 px-4 lg:px-6 border-b transition-colors"
+      className="sticky top-0 z-30 h-16 flex items-center gap-3 px-4 lg:px-5"
       style={{
-        background: colors.bgSurface,
-        borderColor: colors.borderSubtle,
-        backdropFilter: 'blur(12px)',
+        background: 'var(--bg-surface)',
+        borderBottom: '1px solid var(--border-subtle)',
       }}
     >
       {/* Mobile menu toggle */}
       <button
         id="mobile-menu-btn"
         onClick={onMenuToggle}
-        className="lg:hidden btn-icon"
+        className="lg:hidden btn-icon rounded-xl"
         aria-label="Ouvrir le menu"
         aria-controls="main-sidebar"
       >
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+        <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
           <line x1="3" y1="6" x2="21" y2="6" />
           <line x1="3" y1="12" x2="21" y2="12" />
           <line x1="3" y1="18" x2="21" y2="18" />
@@ -45,11 +43,11 @@ export default function Navbar({ onMenuToggle, onCollapseToggle, collapsed }: Na
       <button
         id="collapse-sidebar-btn"
         onClick={onCollapseToggle}
-        className="hidden lg:flex btn-icon"
+        className="hidden lg:flex btn-icon rounded-xl"
         aria-label={collapsed ? 'Étendre la sidebar' : 'Réduire la sidebar'}
         title={collapsed ? 'Étendre' : 'Réduire'}
       >
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+        <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
           {collapsed ? (
             <>
               <line x1="3" y1="6" x2="21" y2="6" />
@@ -66,31 +64,58 @@ export default function Navbar({ onMenuToggle, onCollapseToggle, collapsed }: Na
         </svg>
       </button>
 
-      {/* Breadcrumb / Title space */}
+      {/* Title */}
       <div className="flex-1">
-        <span className="text-xs font-semibold uppercase tracking-wider hidden sm:inline-block" style={{ color: colors.accentTeal }}>
-          TrustGuard · Plateforme Administrative
-        </span>
+        <div className="hidden sm:flex items-center gap-2">
+          <span
+            className="text-[11px] font-bold uppercase tracking-[0.14em]"
+            style={{ color: 'var(--accent-teal)' }}
+          >
+            TrustGuard
+          </span>
+          <span
+            className="text-[11px]"
+            style={{ color: 'var(--border-medium)' }}
+          >
+            ·
+          </span>
+          <span
+            className="text-[11px] font-medium tracking-wide"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            Plateforme Antifraude & AML
+          </span>
+        </div>
       </div>
 
       {/* Right actions */}
-      <div className="flex items-center gap-2">
-        {/* Theme Toggle Button (Light/Dark mode) */}
+      <div className="flex items-center gap-1.5">
+        {/* Theme Toggle */}
         <button
           id="theme-toggle-btn"
           onClick={toggleTheme}
-          className="btn-icon"
-          title={theme === 'light' ? 'Passer en mode Sombre' : 'Passer en mode Clair (Bleu & Blanc)'}
+          className="btn-icon rounded-xl w-9 h-9 flex items-center justify-center transition-all duration-200"
+          title={theme === 'light' ? 'Mode sombre' : 'Mode clair'}
           aria-label="Basculer le thème"
+          style={{
+            background: theme === 'dark' ? 'var(--accent-teal-bg)' : 'transparent',
+            color: theme === 'dark' ? 'var(--accent-teal)' : 'var(--text-muted)',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = 'var(--bg-elevated)'
+            e.currentTarget.style.color = 'var(--text-primary)'
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = theme === 'dark' ? 'var(--accent-teal-bg)' : 'transparent'
+            e.currentTarget.style.color = theme === 'dark' ? 'var(--accent-teal)' : 'var(--text-muted)'
+          }}
         >
           {theme === 'light' ? (
-            // Moon icon to switch to dark mode
-            <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <svg width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
             </svg>
           ) : (
-            // Sun icon to switch to light mode
-            <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <svg width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="5" />
               <line x1="12" y1="1" x2="12" y2="3" />
               <line x1="12" y1="21" x2="12" y2="23" />
@@ -109,8 +134,8 @@ export default function Navbar({ onMenuToggle, onCollapseToggle, collapsed }: Na
 
         {/* User Avatar */}
         <div
-          className="avatar avatar-md cursor-pointer select-none"
-          style={{ background: colors.accentTeal, color: '#FFFFFF' }}
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm cursor-pointer select-none transition-opacity duration-150 hover:opacity-85"
+          style={{ background: 'var(--accent-teal)' }}
           title={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`}
           aria-label="Profil utilisateur"
         >

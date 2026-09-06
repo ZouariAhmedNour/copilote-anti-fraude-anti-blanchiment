@@ -7,43 +7,43 @@
 // ─── Color Palette ──────────────────────────────────────────────────────────
 export const colors = {
   // Backgrounds
-  bgBase:     '#0B1220',
-  bgSurface:  '#0D1526',
-  bgElevated: '#111D33',
-  bgOverlay:  '#162038',
+  bgBase:     'var(--bg-base)',
+  bgSurface:  'var(--bg-surface)',
+  bgElevated: 'var(--bg-elevated)',
+  bgOverlay:  'var(--bg-overlay)',
 
   // Borders
-  borderSubtle: '#1E2D47',
-  borderMedium: '#2A3D5E',
-  borderStrong: '#3B5070',
+  borderSubtle: 'var(--border-subtle)',
+  borderMedium: 'var(--border-medium)',
+  borderStrong: 'var(--border-strong)',
 
   // Text
-  textPrimary:   '#E8ECF3',
-  textSecondary: '#C8D0E0',
-  textMuted:     '#8B96AB',
-  textFaint:     '#4A5568',
+  textPrimary:   'var(--text-primary)',
+  textSecondary: 'var(--text-secondary)',
+  textMuted:     'var(--text-muted)',
+  textFaint:     'var(--text-faint)',
 
   // Brand
-  teal:        '#2DD4BF',
-  accentTeal:  '#2DD4BF',
-  tealDk:      '#0EA5E9',
-  tealBg:      'rgba(45, 212, 191, 0.10)',
+  teal:        'var(--accent-teal)',
+  accentTeal:  'var(--accent-teal)',
+  tealDk:      'var(--accent-teal-dk)',
+  tealBg:      'var(--accent-teal-bg)',
 
   // Semantic
-  danger:  '#F87171',
-  warning: '#FBBF24',
-  success: '#34D399',
-  info:    '#60A5FA',
-  purple:  '#A78BFA',
-  orange:  '#FB923C',
+  danger:  'var(--color-danger)',
+  warning: 'var(--color-warning)',
+  success: 'var(--color-success)',
+  info:    'var(--color-info)',
+  purple:  'var(--color-purple)',
+  orange:  'var(--color-orange)',
 
   // Semantic backgrounds
-  dangerBg:  'rgba(248, 113, 113, 0.10)',
-  warningBg: 'rgba(251, 191, 36,  0.10)',
-  successBg: 'rgba(52,  211, 153, 0.10)',
-  infoBg:    'rgba(96,  165, 250, 0.10)',
-  purpleBg:  'rgba(167, 139, 250, 0.10)',
-  orangeBg:  'rgba(251, 146, 60,  0.10)',
+  dangerBg:  'var(--danger-bg)',
+  warningBg: 'var(--warning-bg)',
+  successBg: 'var(--success-bg)',
+  infoBg:    'var(--info-bg)',
+  purpleBg:  'var(--purple-bg)',
+  orangeBg:  'var(--orange-bg)',
 } as const
 
 // ─── Role Colors & Labels ────────────────────────────────────────────────────
@@ -138,10 +138,10 @@ export const radius = {
 
 // ─── Shadows ─────────────────────────────────────────────────────────────────
 export const shadows = {
-  card:      '0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(30,45,71,0.6)',
-  modal:     '0 24px 64px rgba(0,0,0,0.6)',
-  glowTeal:  '0 0 20px rgba(45, 212, 191, 0.15)',
-  glowDanger:'0 0 16px rgba(248, 113, 113, 0.2)',
+  card:       'var(--shadow-card)',
+  modal:      'var(--shadow-modal)',
+  glowTeal:   'var(--shadow-glow-teal)',
+  glowDanger: '0 0 16px rgba(248, 113, 113, 0.2)',
 } as const
 
 // ─── Typography ──────────────────────────────────────────────────────────────
@@ -152,8 +152,8 @@ export const fonts = {
 
 // ─── Gradients ───────────────────────────────────────────────────────────────
 export const gradients = {
-  brand:    'linear-gradient(135deg, #2DD4BF, #0EA5E9)',
-  surface:  'linear-gradient(180deg, #0D1526, #0B1220)',
+  brand:    'linear-gradient(135deg, var(--accent-teal), var(--accent-teal-dk))',
+  surface:  'linear-gradient(180deg, var(--bg-surface), var(--bg-base))',
   danger:   'linear-gradient(135deg, #F87171, #EF4444)',
   success:  'linear-gradient(135deg, #34D399, #10B981)',
 } as const

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * SuperAdminDashboard — Real-time IAM Monitoring, roles distribution, and activity stream.
  */
 import { useNavigate } from 'react-router-dom'
@@ -179,7 +179,7 @@ export function SuperAdminDashboard() {
               {recentUsers.map((u) => (
                 <div
                   key={u.id}
-                  className="list-row -mx-5 px-5 hover:bg-white/[0.02] transition-colors cursor-pointer"
+                  className="list-row -mx-5 px-5 hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
                   onClick={() => navigate('/users')}
                 >
                   <Avatar name={`${u.firstName} ${u.lastName}`} size="md" color={ROLE_COLORS[u.role] || colors.teal} />

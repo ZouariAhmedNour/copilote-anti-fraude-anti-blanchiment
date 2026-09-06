@@ -9,61 +9,62 @@
 @layer base {
   /* ─── Light Mode Tokens (Default — Blanc et Bleu Administratif) ───── */
   :root {
-    /* Backgrounds */
-    --bg-base:        #F8FAFC;   /* Slate-50 page background */
+    /* Backgrounds — Ultra-clean Administrative White & Soft Gray (Images 2 & 3) */
+    --bg-base:        #F8FAFC;   /* Slate-50 clean background */
     --bg-surface:     #FFFFFF;   /* Pure white cards & panels */
-    --bg-elevated:    #F1F5F9;   /* Slate-100 hover states */
-    --bg-overlay:     #E2E8F0;   /* Slate-200 active states */
+    --bg-elevated:    #F1F5F9;   /* Slate-100 hover / secondary card */
+    --bg-overlay:     #E2E8F0;   /* Slate-200 active */
 
     /* Borders */
-    --border-subtle:  #E2E8F0;   /* Slate-200 default border */
-    --border-medium:  #CBD5E1;   /* Slate-300 emphasis border */
-    --border-strong:  #94A3B8;   /* Slate-400 high contrast */
+    --border-subtle:  #E2E8F0;   /* Subtle modern card borders */
+    --border-medium:  #CBD5E1;   /* Medium emphasis border */
+    --border-strong:  #94A3B8;   /* High contrast border */
 
     /* Text */
-    --text-primary:   #0F172A;   /* Slate-900 / Deep Navy headings */
+    --text-primary:   #0F172A;   /* Slate-900 high contrast, anti-glare */
     --text-secondary: #334155;   /* Slate-700 body text */
     --text-muted:     #64748B;   /* Slate-500 captions & labels */
     --text-faint:     #94A3B8;   /* Slate-400 placeholders */
 
-    /* Brand / Accent — Bleu Administratif */
-    --accent-teal:    #1D4ED8;   /* Royal Blue primary */
-    --accent-teal-dk: #0284C7;   /* Cyan/Blue gradient end */
-    --accent-teal-bg: rgba(29, 78, 216, 0.08);
+    /* Brand / Accent — Cobalt / Royal Blue (VidGuard / Image 2) */
+    --accent-teal:    #2563EB;   /* Vibrant Blue */
+    --accent-teal-dk: #1D4ED8;   /* Deep Blue */
+    --accent-teal-bg: rgba(37, 99, 235, 0.08);
 
-    /* Semantic */
-    --color-danger:   #DC2626;   /* Red-600 */
-    --color-warning:  #D97706;   /* Amber-600 */
-    --color-success:  #16A34A;   /* Green-600 */
-    --color-info:     #2563EB;   /* Blue-600 */
-    --color-purple:   #7C3AED;   /* Purple-600 */
-    --color-orange:   #EA580C;   /* Orange-600 */
+    /* Semantic Colors */
+    --color-danger:   #EF4444;   /* Rose / Red */
+    --color-warning:  #F59E0B;   /* Amber */
+    --color-success:  #10B981;   /* Emerald Mint (Image 3) */
+    --color-info:     #3B82F6;   /* Sky Blue */
+    --color-purple:   #8B5CF6;   /* Purple */
+    --color-orange:   #F97316;   /* Orange */
 
-    /* Semantic bg helpers */
-    --danger-bg:      rgba(220, 38, 38, 0.08);
-    --warning-bg:     rgba(217, 119, 6, 0.08);
-    --success-bg:     rgba(22, 163, 74, 0.08);
-    --info-bg:        rgba(37, 99, 235, 0.08);
-    --purple-bg:      rgba(124, 58, 237, 0.08);
-    --orange-bg:      rgba(234, 88, 12, 0.08);
+    /* Semantic backgrounds (Soft pastel pills like Image 3) */
+    --danger-bg:      rgba(239, 68, 68, 0.08);
+    --warning-bg:     rgba(245, 158, 11, 0.08);
+    --success-bg:     rgba(16, 185, 129, 0.08);
+    --info-bg:        rgba(59, 130, 246, 0.08);
+    --purple-bg:      rgba(139, 92, 246, 0.08);
+    --orange-bg:      rgba(249, 115, 22, 0.08);
 
     /* Layout */
     --sidebar-w:      240px;
     --sidebar-w-col:  68px;
     --navbar-h:       64px;
-    --page-max-w:     1400px;
+    --page-max-w:     1500px;
 
     /* Radius */
-    --radius-sm:      6px;
-    --radius-md:      10px;
-    --radius-lg:      14px;
+    --radius-sm:      8px;
+    --radius-md:      12px;
+    --radius-lg:      16px;
     --radius-xl:      20px;
     --radius-full:    9999px;
 
-    /* Shadows */
-    --shadow-card:    0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    /* Shadows (Soft & Premium) */
+    --shadow-card:    0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
+    --shadow-card-hover: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
     --shadow-modal:   0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
-    --shadow-glow-teal: 0 0 20px rgba(29, 78, 216, 0.15);
+    --shadow-glow-teal: 0 0 20px rgba(37, 99, 235, 0.15);
 
     /* Typography */
     --font-sans:  'Inter', system-ui, -apple-system, sans-serif;
@@ -75,25 +76,25 @@
     --transition-slow:   350ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  /* ─── Dark Mode Override ────────────────────────────────────────── */
+  /* ─── Dark Mode Override (Image 1 - Security Findings & Activity Feed) ─── */
   html.dark, [data-theme="dark"] {
-    --bg-base:        #0B1220;   /* Deep Dark background */
-    --bg-surface:     #0D1526;   /* Dark Surface */
-    --bg-elevated:    #111D33;   /* Dark Hover */
-    --bg-overlay:     #162038;   /* Dark Active */
+    --bg-base:        #0B0F19;   /* Deep Slate/Obsidian */
+    --bg-surface:     #111827;   /* Elevated Card Surface */
+    --bg-elevated:    #1F2937;   /* Secondary Card / Hover */
+    --bg-overlay:     #2D3748;   /* Active */
 
-    --border-subtle:  #1E2D47;
-    --border-medium:  #2A3D5E;
-    --border-strong:  #3B5070;
+    --border-subtle:  #1F2937;   /* Subtle dark borders */
+    --border-medium:  #374151;   /* Medium borders */
+    --border-strong:  #4B5563;   /* High contrast borders */
 
-    --text-primary:   #E8ECF3;
-    --text-secondary: #C8D0E0;
-    --text-muted:     #8B96AB;
-    --text-faint:     #4A5568;
+    --text-primary:   #F9FAFB;   /* High brightness readable text */
+    --text-secondary: #D1D5DB;   /* Secondary light text */
+    --text-muted:     #9CA3AF;   /* Muted gray text */
+    --text-faint:     #6B7280;   /* Placeholders */
 
-    --accent-teal:    #2DD4BF;   /* Teal accent in dark mode */
-    --accent-teal-dk: #0EA5E9;
-    --accent-teal-bg: rgba(45, 212, 191, 0.10);
+    --accent-teal:    #00E5FF;   /* Cyan Neon Accent (Image 1) */
+    --accent-teal-dk: #0284C7;
+    --accent-teal-bg: rgba(0, 229, 255, 0.12);
 
     --color-danger:   #F87171;
     --color-warning:  #FBBF24;
@@ -102,15 +103,16 @@
     --color-purple:   #A78BFA;
     --color-orange:   #FB923C;
 
-    --danger-bg:      rgba(248, 113, 113, 0.10);
-    --warning-bg:     rgba(251, 191, 36,  0.10);
-    --success-bg:     rgba(52,  211, 153, 0.10);
-    --info-bg:        rgba(96,  165, 250, 0.10);
-    --purple-bg:      rgba(167, 139, 250, 0.10);
+    --danger-bg:      rgba(248, 113, 113, 0.12);
+    --warning-bg:     rgba(251, 191, 36,  0.12);
+    --success-bg:     rgba(52,  211, 153, 0.12);
+    --info-bg:        rgba(96,  165, 250, 0.12);
+    --purple-bg:      rgba(167, 139, 250, 0.12);
+    --orange-bg:      rgba(251, 146, 60,  0.12);
 
-    --shadow-card:    0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(30,45,71,0.6);
-    --shadow-modal:   0 24px 64px rgba(0,0,0,0.6);
-    --shadow-glow-teal: 0 0 20px rgba(45, 212, 191, 0.15);
+    --shadow-card:    0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --shadow-modal:   0 24px 64px rgba(0, 0, 0, 0.7);
+    --shadow-glow-teal: 0 0 20px rgba(0, 229, 255, 0.20);
   }
 }
 
@@ -515,8 +517,19 @@
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50%       { opacity: 0.6; transform: scale(0.85); }
+}
+
+/* ─── bg-gradient-brand utility ─────────────────────────────── */
+@layer utilities {
+  .bg-gradient-brand {
+    background: linear-gradient(135deg, var(--accent-teal), var(--accent-teal-dk));
+  }
 }

@@ -266,19 +266,19 @@ export default function AlertDetailModal({
                         {alert.transactionAmount?.toLocaleString('fr-FR')} {alert.transactionCurrency || 'TND'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-white/5">
+                    <div className="flex justify-between py-1 border-b border-slate-200/80 dark:border-white/10">
                       <span style={{ color: colors.textMuted }}>Motif</span>
                       <span className="font-medium text-right max-w-[220px] truncate" style={{ color: colors.textPrimary }}>
                         {alert.transactionMotif || '-'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-white/5">
+                    <div className="flex justify-between py-1 border-b border-slate-200/80 dark:border-white/10">
                       <span style={{ color: colors.textMuted }}>Bénéficiaire</span>
                       <span className="font-medium" style={{ color: colors.textPrimary }}>
                         {alert.beneficiaryName || '-'} ({alert.beneficiaryCountry || 'TN'})
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-white/5">
+                    <div className="flex justify-between py-1 border-b border-slate-200/80 dark:border-white/10">
                       <span style={{ color: colors.textMuted }}>Compte Source</span>
                       <span className="font-mono text-[11px]" style={{ color: colors.textSecondary }}>
                         {alert.sourceAccountNumber || '-'}
@@ -315,19 +315,19 @@ export default function AlertDetailModal({
 
                 {alert.clientId ? (
                   <div className="space-y-2.5 text-xs">
-                    <div className="flex justify-between py-1 border-b border-white/5">
+                    <div className="flex justify-between py-1 border-b border-slate-200/80 dark:border-white/10">
                       <span style={{ color: colors.textMuted }}>Identité</span>
                       <span className="font-bold" style={{ color: colors.textPrimary }}>
                         {alert.clientFirstName} {alert.clientLastName}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-white/5">
+                    <div className="flex justify-between py-1 border-b border-slate-200/80 dark:border-white/10">
                       <span style={{ color: colors.textMuted }}>Email</span>
                       <span style={{ color: colors.textSecondary }}>
                         {alert.clientEmail || '-'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-white/5">
+                    <div className="flex justify-between py-1 border-b border-slate-200/80 dark:border-white/10">
                       <span style={{ color: colors.textMuted }}>Téléphone</span>
                       <span style={{ color: colors.textSecondary }}>
                         {alert.clientPhone || '-'}
@@ -390,11 +390,11 @@ export default function AlertDetailModal({
               </div>
 
               {alert.assignments && alert.assignments.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-white/5">
+                <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-white/10">
                   <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: colors.textMuted }}>
                     Historique des assignations
                   </p>
-                  <div className="divide-y divide-white/5">
+                  <div className="divide-y divide-slate-200/80 dark:divide-white/10">
                     {alert.assignments.map((as) => (
                       <div key={as.id} className="py-2 text-xs flex items-center justify-between">
                         <div>

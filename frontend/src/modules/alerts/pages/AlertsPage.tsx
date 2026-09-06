@@ -97,150 +97,107 @@ export default function AlertsPage() {
   }
 
   return (
-    <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="page-wrapper space-y-6">
+      <div className="page-header animate-fade-in">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: colors.textPrimary }}>
-            Supervision des Alertes
-          </h1>
-          <p className="text-sm mt-1" style={{ color: colors.textMuted }}>
-            File de traitement des alertes de blanchiment d'argent et détection de fraude.
+          <h1 className="page-title">Supervision des Alertes</h1>
+          <p className="page-subtitle">
+            File de traitement des alertes AML et détection de fraude.
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-bold shadow-sm transition-all active:scale-95"
-            style={{
-              background: colors.accentTeal,
-              color: '#0B1220',
-            }}
-          >
-            + Nouvelle Alerte
-          </button>
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => loadAlerts()}
-            className="btn-icon w-auto px-4 py-2 rounded-xl flex items-center gap-2 text-xs font-semibold border transition-all"
-            style={{
-              borderColor: colors.borderMedium,
-              background: colors.bgSurface,
-              color: colors.textPrimary,
-            }}
+            className="btn btn-secondary text-xs px-3 py-2 gap-2 rounded-xl"
           >
-            <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-              <path d="M23 4v6h-6" />
-              <path d="M1 20v-6h6" />
+            <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M23 4v6h-6" /><path d="M1 20v-6h6" />
               <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
             </svg>
             Actualiser
           </button>
+          <button
+            type="button"
+            onClick={() => setIsCreateOpen(true)}
+            className="btn btn-primary text-xs px-4 py-2 gap-2 rounded-xl"
+          >
+            <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Nouvelle Alerte
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-        <div
-          onClick={() => { setStatusFilter(''); setSeverityFilter(''); }}
-          className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
-          style={{
-            background: colors.bgSurface,
-            borderColor: !statusFilter && !severityFilter ? colors.accentTeal : colors.borderSubtle,
-          }}
-        >
-          <div className="text-xs uppercase font-semibold tracking-wider" style={{ color: colors.textMuted }}>
-            Total Alertes
-          </div>
-          <div className="text-2xl font-black mt-1" style={{ color: colors.textPrimary }}>
-            {stats?.totalAlerts ?? alerts.length}
-          </div>
-        </div>
-
-        <div
-          onClick={() => setStatusFilter(statusFilter === 'NEW' ? '' : 'NEW')}
-          className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
-          style={{
-            background: colors.bgSurface,
-            borderColor: statusFilter === 'NEW' ? '#38BDF8' : colors.borderSubtle,
-          }}
-        >
-          <div className="text-xs uppercase font-semibold tracking-wider text-sky-400">
-            Nouvelles
-          </div>
-          <div className="text-2xl font-black mt-1 text-sky-400">
-            {stats?.newAlerts ?? 0}
-          </div>
-        </div>
-
-        <div
-          onClick={() => setStatusFilter(statusFilter === 'UNDER_REVIEW' ? '' : 'UNDER_REVIEW')}
-          className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
-          style={{
-            background: colors.bgSurface,
-            borderColor: statusFilter === 'UNDER_REVIEW' ? colors.warning : colors.borderSubtle,
-          }}
-        >
-          <div className="text-xs uppercase font-semibold tracking-wider" style={{ color: colors.warning }}>
-            En Analyse
-          </div>
-          <div className="text-2xl font-black mt-1" style={{ color: colors.warning }}>
-            {stats?.underReviewAlerts ?? 0}
-          </div>
-        </div>
-
-        <div
-          onClick={() => setSeverityFilter(severityFilter === 'CRITICAL' ? '' : 'CRITICAL')}
-          className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
-          style={{
-            background: colors.bgSurface,
-            borderColor: severityFilter === 'CRITICAL' ? colors.danger : colors.borderSubtle,
-          }}
-        >
-          <div className="text-xs uppercase font-semibold tracking-wider" style={{ color: colors.danger }}>
-            Critiques
-          </div>
-          <div className="text-2xl font-black mt-1" style={{ color: colors.danger }}>
-            {stats?.criticalSeverityAlerts ?? 0}
-          </div>
-        </div>
-
-        <div
-          onClick={() => setStatusFilter(statusFilter === 'ESCALATED' ? '' : 'ESCALATED')}
-          className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
-          style={{
-            background: colors.bgSurface,
-            borderColor: statusFilter === 'ESCALATED' ? colors.purple : colors.borderSubtle,
-          }}
-        >
-          <div className="text-xs uppercase font-semibold tracking-wider" style={{ color: colors.purple }}>
-            Escaladées
-          </div>
-          <div className="text-2xl font-black mt-1" style={{ color: colors.purple }}>
-            {stats?.escalatedAlerts ?? 0}
-          </div>
-        </div>
-
-        <div
-          onClick={() => setStatusFilter(statusFilter === 'RESOLVED' ? '' : 'RESOLVED')}
-          className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
-          style={{
-            background: colors.bgSurface,
-            borderColor: statusFilter === 'RESOLVED' ? colors.success : colors.borderSubtle,
-          }}
-        >
-          <div className="text-xs uppercase font-semibold tracking-wider" style={{ color: colors.success }}>
-            Résolues
-          </div>
-          <div className="text-2xl font-black mt-1" style={{ color: colors.success }}>
-            {stats?.resolvedAlerts ?? 0}
-          </div>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {[
+          {
+            label: 'Total', value: stats?.totalAlerts ?? alerts.length,
+            color: colors.accentTeal, bg: colors.tealBg,
+            active: !statusFilter && !severityFilter,
+            onClick: () => { setStatusFilter(''); setSeverityFilter('') },
+          },
+          {
+            label: 'Nouvelles', value: stats?.newAlerts ?? 0,
+            color: colors.info, bg: colors.infoBg,
+            active: statusFilter === 'NEW',
+            onClick: () => setStatusFilter(statusFilter === 'NEW' ? '' : 'NEW'),
+          },
+          {
+            label: 'En Analyse', value: stats?.underReviewAlerts ?? 0,
+            color: colors.warning, bg: colors.warningBg,
+            active: statusFilter === 'UNDER_REVIEW',
+            onClick: () => setStatusFilter(statusFilter === 'UNDER_REVIEW' ? '' : 'UNDER_REVIEW'),
+          },
+          {
+            label: 'Critiques', value: stats?.criticalSeverityAlerts ?? 0,
+            color: colors.danger, bg: colors.dangerBg,
+            active: severityFilter === 'CRITICAL',
+            onClick: () => setSeverityFilter(severityFilter === 'CRITICAL' ? '' : 'CRITICAL'),
+          },
+          {
+            label: 'Escaladées', value: stats?.escalatedAlerts ?? 0,
+            color: colors.purple, bg: colors.purpleBg,
+            active: statusFilter === 'ESCALATED',
+            onClick: () => setStatusFilter(statusFilter === 'ESCALATED' ? '' : 'ESCALATED'),
+          },
+          {
+            label: 'Résolues', value: stats?.resolvedAlerts ?? 0,
+            color: colors.success, bg: colors.successBg,
+            active: statusFilter === 'RESOLVED',
+            onClick: () => setStatusFilter(statusFilter === 'RESOLVED' ? '' : 'RESOLVED'),
+          },
+        ].map((kpi) => (
+          <button
+            key={kpi.label}
+            type="button"
+            onClick={kpi.onClick}
+            className="card p-4 text-left transition-all duration-150 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            style={{
+              borderColor: kpi.active ? kpi.color : 'var(--border-subtle)',
+              boxShadow: kpi.active ? `0 0 0 1px ${kpi.color}40, var(--shadow-card)` : 'var(--shadow-card)',
+            }}
+          >
+            <div
+              className="text-[10px] font-bold uppercase tracking-[0.12em] mb-1.5"
+              style={{ color: kpi.color }}
+            >
+              {kpi.label}
+            </div>
+            <div
+              className="text-2xl font-black tracking-tight"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {kpi.value}
+            </div>
+          </button>
+        ))}
       </div>
 
       <div
-        className="p-4 rounded-xl border flex flex-col md:flex-row items-center gap-4"
-        style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
+        className="card p-4 flex flex-col md:flex-row items-center gap-3"
       >
         <div className="relative flex-1 w-full">
           <input
@@ -248,19 +205,12 @@ export default function AlertsPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher par référence, titre, client, transaction..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl text-xs border focus:outline-none transition-colors"
-            style={{
-              background: colors.bgElevated,
-              borderColor: colors.borderMedium,
-              color: colors.textPrimary,
-            }}
+            className="input pl-10 pr-4 py-2 text-xs rounded-xl"
           />
           <svg
-            className="absolute left-3.5 top-2.5 w-4 h-4 text-gray-400"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5"
+            style={{ color: 'var(--text-faint)' }}
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
           >
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -270,16 +220,9 @@ export default function AlertsPage() {
         <div className="flex items-center gap-2 w-full md:w-auto">
           <select
             value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as AlertStatus)
-              setPage(0)
-            }}
-            className="px-3 py-2 rounded-xl text-xs border font-medium focus:outline-none"
-            style={{
-              background: colors.bgElevated,
-              borderColor: colors.borderMedium,
-              color: colors.textPrimary,
-            }}
+            onChange={(e) => { setStatusFilter(e.target.value as AlertStatus); setPage(0) }}
+            className="input py-2 text-xs rounded-xl"
+            style={{ width: 'auto', paddingRight: '2rem' }}
           >
             <option value="">Tous les statuts</option>
             <option value="NEW">Nouvelle</option>
@@ -292,16 +235,9 @@ export default function AlertsPage() {
 
           <select
             value={severityFilter}
-            onChange={(e) => {
-              setSeverityFilter(e.target.value as AlertSeverity)
-              setPage(0)
-            }}
-            className="px-3 py-2 rounded-xl text-xs border font-medium focus:outline-none"
-            style={{
-              background: colors.bgElevated,
-              borderColor: colors.borderMedium,
-              color: colors.textPrimary,
-            }}
+            onChange={(e) => { setSeverityFilter(e.target.value as AlertSeverity); setPage(0) }}
+            className="input py-2 text-xs rounded-xl"
+            style={{ width: 'auto', paddingRight: '2rem' }}
           >
             <option value="">Toutes sévérités</option>
             <option value="CRITICAL">Critique</option>
@@ -312,30 +248,24 @@ export default function AlertsPage() {
         </div>
       </div>
 
-      <div
-        className="rounded-2xl border overflow-hidden shadow-sm"
-        style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
-      >
+      <div className="table-wrapper">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="table-base">
             <thead>
-              <tr
-                className="border-b uppercase font-bold text-[11px] tracking-wider"
-                style={{ borderColor: colors.borderSubtle, background: colors.bgElevated, color: colors.textMuted }}
-              >
-                <th className="p-4">Réf & Sévérité</th>
-                <th className="p-4">Titre de l'alerte</th>
-                <th className="p-4">Score Risque</th>
-                <th className="p-4">Client Concerné</th>
-                <th className="p-4">Transaction</th>
-                <th className="p-4">Assigné à</th>
-                <th className="p-4">Statut</th>
-                <th className="p-4">Date</th>
-                <th className="p-4 text-right">Action</th>
+              <tr>
+                <th>Réf & Sévérité</th>
+                <th>Titre</th>
+                <th>Score</th>
+                <th>Client</th>
+                <th>Transaction</th>
+                <th>Assigné à</th>
+                <th>Statut</th>
+                <th>Date</th>
+                <th className="text-right">Action</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-white/5">
+            <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={9} className="p-8 text-center" style={{ color: colors.textMuted }}>
@@ -379,7 +309,7 @@ export default function AlertsPage() {
                     <tr
                       key={item.id}
                       onClick={() => handleRowClick(item.id)}
-                      className="cursor-pointer transition-colors hover:bg-white/[0.02]"
+                      className="cursor-pointer transition-colors hover:bg-slate-500/5 dark:hover:bg-white/[0.02]"
                     >
                       <td className="p-4">
                         <div className="font-mono font-bold" style={{ color: colors.textPrimary }}>
@@ -454,17 +384,17 @@ export default function AlertsPage() {
                         {item.assignedToName ? (
                           <div className="flex items-center gap-2">
                             <span
-                              className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px]"
-                              style={{ background: colors.accentTeal, color: '#0B1220' }}
+                              className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] text-white"
+                              style={{ background: 'var(--accent-teal)' }}
                             >
                               {item.assignedToName[0]}
                             </span>
-                            <span className="font-medium" style={{ color: colors.textPrimary }}>
+                            <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
                               {item.assignedToName}
                             </span>
                           </div>
                         ) : (
-                          <span className="italic" style={{ color: colors.textMuted }}>
+                          <span className="italic text-[11px]" style={{ color: 'var(--text-muted)' }}>
                             Non assigné
                           </span>
                         )}
@@ -506,14 +436,17 @@ export default function AlertsPage() {
 
                       <td className="p-4 text-right">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleRowClick(item.id)
+                          onClick={(e) => { e.stopPropagation(); handleRowClick(item.id) }}
+                          className="px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-all duration-150"
+                          style={{
+                            borderColor: 'var(--accent-teal)',
+                            color: 'var(--accent-teal)',
+                            background: 'transparent',
                           }}
-                          className="px-3 py-1 rounded-lg text-xs font-semibold border transition-all hover:bg-white/5"
-                          style={{ borderColor: colors.accentTeal, color: colors.accentTeal }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--accent-teal-bg)' }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
                         >
-                          Détails
+                          Détails →
                         </button>
                       </td>
                     </tr>
@@ -525,32 +458,32 @@ export default function AlertsPage() {
         </div>
 
         <div
-          className="p-4 border-t flex items-center justify-between text-xs"
-          style={{ borderColor: colors.borderSubtle, background: colors.bgElevated }}
+          className="px-4 py-3 flex items-center justify-between text-xs"
+          style={{ borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}
         >
-          <span style={{ color: colors.textMuted }}>
-            Affichage de {alerts.length} sur {totalElements} alertes
+          <span style={{ color: 'var(--text-muted)' }}>
+            {alerts.length} sur <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{totalElements}</span> alertes
           </span>
-
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="px-3 py-1.5 rounded-lg border font-semibold disabled:opacity-30"
-              style={{ borderColor: colors.borderMedium, color: colors.textSecondary }}
+              className="btn btn-secondary text-xs px-3 py-1.5 rounded-lg disabled:opacity-30"
             >
-              Précédent
+              ← Précédent
             </button>
-            <span className="font-bold px-2" style={{ color: colors.textPrimary }}>
-              Page {page + 1}
+            <span
+              className="px-3 py-1.5 rounded-lg text-xs font-bold"
+              style={{ background: 'var(--accent-teal-bg)', color: 'var(--accent-teal)' }}
+            >
+              {page + 1}
             </span>
             <button
               disabled={(page + 1) * pageSize >= totalElements}
               onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1.5 rounded-lg border font-semibold disabled:opacity-30"
-              style={{ borderColor: colors.borderMedium, color: colors.textSecondary }}
+              className="btn btn-secondary text-xs px-3 py-1.5 rounded-lg disabled:opacity-30"
             >
-              Suivant
+              Suivant →
             </button>
           </div>
         </div>

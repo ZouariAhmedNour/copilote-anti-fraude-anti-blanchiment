@@ -82,7 +82,7 @@ export default function AssignAlertModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-white text-lg p-1 rounded-lg"
+            className="text-gray-400 hover:opacity-80 text-lg p-1 rounded-lg transition-opacity"
           >
             ✕
           </button>
