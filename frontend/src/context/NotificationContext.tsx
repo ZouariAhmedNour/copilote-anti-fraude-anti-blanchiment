@@ -1,35 +1,60 @@
-﻿/**
- * NotificationContext — Toast & Notification Provider
+/**
+ * NotificationContext — Toast & AML Notification Provider
  *
- * WHY:
- * - Centralizes application-wide toast notifications (success, danger, warning, info).
- * - Avoids maintaining local notification useState in every page/form.
- * - Auto-dismisses toasts after configurable timeout with smooth exit.
+ * Provides:
+ * - Application-wide toast messages (success, danger, warning, info)
+ * - Centralized AML / System notifications state (notifications list, unreadCount, markAsRead, markAllAsRead)
+ * - Single source of truth across Navbar, NotificationsPage, and modals
  */
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  type ReactNode,
+} from 'react'
 import { colors, radius, shadows, zIndex } from '@/theme/tokens'
+import type { NotificationItem } from '@/modules/notifications/types'
+import {
+  fetchMyNotifications,
+  fetchUnreadCount,
+  markNotificationAsRead as apiMarkAsRead,
+  markAllNotificationsAsRead as apiMarkAllAsRead,
+  deleteNotification as apiDeleteNotification,
+} from '@/modules/notifications/api/notificationApi'
 
-export type NotificationType = 'success' | 'danger' | 'warning' | 'info'
+export type ToastType = 'success' | 'danger' | 'warning' | 'info'
 
 export interface ToastMessage {
   id: string
-  type: NotificationType
+  type: ToastType
   title: string
   message?: string
 }
 
 interface NotificationContextType {
-  notify: (type: NotificationType, title: string, message?: string, duration?: number) => void
+  // Toast notifications
+  notify: (type: ToastType, title: string, message?: string, duration?: number) => void
   success: (title: string, message?: string) => void
   error: (title: string, message?: string) => void
   warning: (title: string, message?: string) => void
   info: (title: string, message?: string) => void
   dismiss: (id: string) => void
+
+  // AML / System Notifications state
+  notifications: NotificationItem[]
+  unreadCount: number
+  loadingNotifications: boolean
+  refreshNotifications: () => Promise<void>
+  markAsRead: (id: string) => Promise<void>
+  markAllAsRead: () => Promise<void>
+  removeNotification: (id: string) => Promise<void>
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined)
 
-const TYPE_STYLES: Record<NotificationType, { bg: string; border: string; text: string; icon: string }> = {
+const TYPE_STYLES: Record<ToastType, { bg: string; border: string; text: string; icon: string }> = {
   success: {
     bg: colors.successBg,
     border: colors.success,
@@ -57,6 +82,7 @@ const TYPE_STYLES: Record<NotificationType, { bg: string; border: string; text: 
 }
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
+  // --- Toasts State ---
   const [toasts, setToasts] = useState<ToastMessage[]>([])
 
   const dismiss = useCallback((id: string) => {
@@ -64,7 +90,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const notify = useCallback(
-    (type: NotificationType, title: string, message?: string, duration = 4000) => {
+    (type: ToastType, title: string, message?: string, duration = 4000) => {
       const id = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
       const newToast: ToastMessage = { id, type, title, message }
       setToasts((prev) => [...prev, newToast])
@@ -83,9 +109,75 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const warning = useCallback((title: string, message?: string) => notify('warning', title, message), [notify])
   const info = useCallback((title: string, message?: string) => notify('info', title, message), [notify])
 
+  // --- AML / System Notifications State ---
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [unreadCount, setUnreadCount] = useState<number>(0)
+  const [loadingNotifications, setLoadingNotifications] = useState<boolean>(false)
+
+  const refreshNotifications = useCallback(async () => {
+    setLoadingNotifications(true)
+    try {
+      const [resPage, count] = await Promise.all([
+        fetchMyNotifications(0, 30),
+        fetchUnreadCount(),
+      ])
+      setNotifications(resPage.content || [])
+      setUnreadCount(count)
+    } catch {
+      // ignore
+    } finally {
+      setLoadingNotifications(false)
+    }
+  }, [])
+
+  const markAsRead = useCallback(async (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    )
+    setUnreadCount((prev) => Math.max(0, prev - 1))
+    await apiMarkAsRead(id)
+  }, [])
+
+  const markAllAsRead = useCallback(async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
+    setUnreadCount(0)
+    await apiMarkAllAsRead()
+    success('Notifications mises à jour', 'Toutes les notifications ont été marquées comme lues.')
+  }, [success])
+
+  const removeNotification = useCallback(async (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id))
+    await apiDeleteNotification(id)
+    info('Notification supprimée')
+  }, [info])
+
+  // Polling doux des notifications toutes les 45 secondes
+  useEffect(() => {
+    refreshNotifications()
+    const interval = setInterval(refreshNotifications, 45000)
+    return () => clearInterval(interval)
+  }, [refreshNotifications])
+
   return (
-    <NotificationContext.Provider value={{ notify, success, error, warning, info, dismiss }}>
+    <NotificationContext.Provider
+      value={{
+        notify,
+        success,
+        error,
+        warning,
+        info,
+        dismiss,
+        notifications,
+        unreadCount,
+        loadingNotifications,
+        refreshNotifications,
+        markAsRead,
+        markAllAsRead,
+        removeNotification,
+      }}
+    >
       {children}
+
       {/* Fixed Toast Container */}
       <div
         style={{
