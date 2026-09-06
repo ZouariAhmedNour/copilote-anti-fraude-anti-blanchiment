@@ -101,7 +101,6 @@ export default function AlertDetailModal({
             borderColor: colors.borderMedium,
           }}
         >
-          {/* Header */}
           <div
             className="p-5 border-b flex items-start justify-between shrink-0"
             style={{ borderColor: colors.borderSubtle, background: colors.bgSurface }}
@@ -136,7 +135,6 @@ export default function AlertDetailModal({
               </p>
             </div>
 
-            {/* Score de risque */}
             <div className="flex items-center gap-4">
               <div className="text-right">
                 <div className="text-xs uppercase font-semibold" style={{ color: colors.textMuted }}>
@@ -163,9 +161,7 @@ export default function AlertDetailModal({
             </div>
           </div>
 
-          {/* Content Body */}
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
-            {/* Description & Motifs */}
             <div
               className="p-4 rounded-xl border"
               style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -178,7 +174,6 @@ export default function AlertDetailModal({
               </p>
             </div>
 
-            {/* Dossier d'Investigation & Copilote IA (Si ESCALATED ou dossier associé) */}
             {(alert.status === 'ESCALATED' || alert.investigationCaseId || alert.investigationCaseReference) && (
               <div
                 className="p-4 sm:p-5 rounded-xl border relative overflow-hidden transition-all shadow-lg"
@@ -247,9 +242,7 @@ export default function AlertDetailModal({
               </div>
             )}
 
-            {/* Grille : Client & Transaction */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Carte Transaction */}
               <div
                 className="p-4 rounded-xl border"
                 style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -305,7 +298,6 @@ export default function AlertDetailModal({
                 )}
               </div>
 
-              {/* Carte Client */}
               <div
                 className="p-4 rounded-xl border"
                 style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -356,7 +348,6 @@ export default function AlertDetailModal({
               </div>
             </div>
 
-            {/* Assignation Actuelle & Historique */}
             <div
               className="p-4 rounded-xl border"
               style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -427,7 +418,6 @@ export default function AlertDetailModal({
             </div>
           </div>
 
-          {/* Footer Actions */}
           <div
             className="p-4 border-t flex flex-wrap items-center justify-between gap-3 shrink-0"
             style={{ borderColor: colors.borderSubtle, background: colors.bgSurface }}
@@ -494,7 +484,6 @@ export default function AlertDetailModal({
         </div>
       </div>
 
-      {/* Modal Changement de Statut avec Commentaire (Zod + React Hook Form) */}
       {isCommentModalOpen && targetStatus && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
           <div

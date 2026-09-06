@@ -117,7 +117,6 @@ export async function fetchAlerts(params: AlertFilterParams = {}): Promise<PageR
     if (data && data.content) return data
     throw new Error('Invalid response structure')
   } catch {
-    // Filtrage local sur mock
     let filtered = [...MOCK_ALERTS]
     if (params.status) {
       filtered = filtered.filter((a) => a.status === params.status)

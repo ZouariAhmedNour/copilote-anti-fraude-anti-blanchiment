@@ -28,7 +28,6 @@ public class AlertDetailResponseDto {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    // Client details
     private Long clientId;
     private String clientFirstName;
     private String clientLastName;
@@ -37,7 +36,6 @@ public class AlertDetailResponseDto {
     private String clientIdentityNumber;
     private BigDecimal clientRiskScore;
 
-    // Transaction details
     private Long transactionId;
     private String transactionReference;
     private BigDecimal transactionAmount;
@@ -51,16 +49,13 @@ public class AlertDetailResponseDto {
     private String beneficiaryBank;
     private String beneficiaryCountry;
 
-    // Assignee details
     private UUID assignedToId;
     private String assignedToName;
     private String assignedToEmail;
     private String assignedToRole;
 
-    // Assignment history
     private List<AlertAssignmentResponseDto> assignments;
 
-    // Investigation case link
     private Long investigationCaseId;
     private String investigationCaseReference;
 }

@@ -15,10 +15,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-/**
- * Implémentation officielle du port d'alerte, branchée sur le module d'alertes {@link AlertRepository}
- * avec repli automatique sur {@link RiskAssessmentRepository} si aucune alerte n'a encore été persistée.
- */
+
 @Component
 @Primary
 @RequiredArgsConstructor
@@ -39,7 +36,6 @@ public class AlertModuleLookupAdapter implements AlertLookupPort {
             return Optional.empty();
         }
 
-        // 1. Chercher dans les alertes métier réelles
         Optional<Alert> alertOpt = alertRepository.findFirstByTransactionIdOrderByCreatedAtDesc(transactionId);
         if (alertOpt.isPresent()) {
             Alert a = alertOpt.get();
@@ -60,7 +56,6 @@ public class AlertModuleLookupAdapter implements AlertLookupPort {
             ));
         }
 
-        // 2. Fallback sur risk_assessment pour compatibilité screening instantané
         return assessmentRepository.findByTransactionId(transactionId)
                 .filter(assessment -> Boolean.TRUE.equals(assessment.getAlertTriggered()))
                 .map(assessment -> new AlertSnapshot(

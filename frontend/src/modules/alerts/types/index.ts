@@ -54,7 +54,6 @@ export interface AlertDetailResponseDto {
   createdAt: string
   updatedAt?: string
 
-  // Client
   clientId?: number
   clientFirstName?: string
   clientLastName?: string
@@ -63,7 +62,6 @@ export interface AlertDetailResponseDto {
   clientIdentityNumber?: string
   clientRiskScore?: number
 
-  // Transaction
   transactionId?: number
   transactionReference?: string
   transactionAmount?: number
@@ -77,17 +75,14 @@ export interface AlertDetailResponseDto {
   beneficiaryBank?: string
   beneficiaryCountry?: string
 
-  // Assignee
   assignedToId?: string
   assignedToName?: string
   assignedToEmail?: string
   assignedToRole?: string
 
-  // Investigation / Dossier
   investigationCaseId?: number
   investigationCaseReference?: string
 
-  // History
   assignments: AlertAssignmentResponseDto[]
 }
 

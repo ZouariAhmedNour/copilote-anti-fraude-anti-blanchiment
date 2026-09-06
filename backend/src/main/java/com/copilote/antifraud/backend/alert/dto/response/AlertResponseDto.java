@@ -24,18 +24,15 @@ public class AlertResponseDto {
     private AlertStatus status;
     private BigDecimal riskScore;
     
-    // Denormalized client summary
     private Long clientId;
     private String clientName;
     private String clientEmail;
     
-    // Denormalized transaction summary
     private Long transactionId;
     private String transactionReference;
     private BigDecimal transactionAmount;
     private String transactionCurrency;
     
-    // Denormalized assignee summary
     private UUID assignedToId;
     private String assignedToName;
     private String assignedToEmail;

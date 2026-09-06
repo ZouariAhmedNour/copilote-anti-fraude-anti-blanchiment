@@ -223,7 +223,6 @@ public class AlertServiceImpl implements AlertService {
 
         User assignedBy = currentUserId != null ? userRepository.findById(currentUserId).orElse(null) : null;
 
-        // Clôturer l'assignation précédente
         List<AlertAssignment> existingAssignments = alertAssignmentRepository.findByAlertIdOrderByAssignedAtDesc(id);
         for (AlertAssignment existing : existingAssignments) {
             if (existing.getUnassignedAt() == null) {
@@ -232,7 +231,6 @@ public class AlertServiceImpl implements AlertService {
             }
         }
 
-        // Créer la nouvelle assignation
         AlertAssignment newAssignment = AlertAssignment.builder()
                 .alert(alert)
                 .assignedTo(newAssignee)
@@ -242,14 +240,12 @@ public class AlertServiceImpl implements AlertService {
                 .build();
         alertAssignmentRepository.save(newAssignment);
 
-        // Mettre à jour l'alerte
         alert.setAssignedTo(newAssignee);
         if (alert.getStatus() == AlertStatus.NEW) {
             alert.setStatus(AlertStatus.ASSIGNED);
         }
         Alert updated = alertRepository.save(alert);
 
-        // Notifier le destinataire
         notificationService.sendNotification(
                 newAssignee,
                 updated,
@@ -274,12 +270,10 @@ public class AlertServiceImpl implements AlertService {
         alert.setStatus(dto.getStatus());
         Alert updated = alertRepository.save(alert);
 
-        // Si escalade vers une investigation
         if (dto.getStatus() == AlertStatus.ESCALATED) {
             triggerInvestigationForAlert(updated, dto.getComment());
         }
 
-        // Notifier l'analyste assigné si différent de l'auteur de la modification
         if (alert.getAssignedTo() != null) {
             notificationService.sendNotification(
                     alert.getAssignedTo(),
@@ -342,7 +336,6 @@ public class AlertServiceImpl implements AlertService {
                 log.error("Erreur lors de l'enregistrement de l'investigation pour l'alerte {}: {}", alert.getReference(), ex.getMessage());
             }
         } else if (clientId != null) {
-            // Alerte rattachée à un client sans transaction bancaire directe
             try {
                 var existingCase = investigationCaseRepository.findByClientIdAndStatusIn(
                         clientId,

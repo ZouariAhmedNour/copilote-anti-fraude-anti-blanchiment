@@ -10,14 +10,12 @@ export async function fetchMyNotifications(page = 0, size = 20): Promise<PageRes
     })
     return data
   } catch {
-    // Fallback: endpoint sans prefixe v1
     try {
       const { data } = await apiClient.get<PageResponse<NotificationItem>>(`/notifications/me`, {
         params: { page, size }
       })
       return data
     } catch {
-      // Fallback local mock initial
       return {
         content: [
           {
@@ -76,9 +74,7 @@ export async function markNotificationAsRead(id: string): Promise<void> {
   } catch {
     try {
       await apiClient.patch(`/notifications/${id}/read`)
-    } catch {
-      // mock ok
-    }
+    } catch {}
   }
 }
 
@@ -88,9 +84,7 @@ export async function markAllNotificationsAsRead(): Promise<void> {
   } catch {
     try {
       await apiClient.patch(`/notifications/me/read-all`)
-    } catch {
-      // mock ok
-    }
+    } catch {}
   }
 }
 
@@ -100,8 +94,6 @@ export async function deleteNotification(id: string): Promise<void> {
   } catch {
     try {
       await apiClient.delete(`/notifications/${id}`)
-    } catch {
-      // mock ok
-    }
+    } catch {}
   }
 }
