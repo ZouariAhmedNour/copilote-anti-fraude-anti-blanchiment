@@ -33,4 +33,8 @@ public interface AlertRepository extends JpaRepository<Alert, UUID>, JpaSpecific
 
     @Query("SELECT COUNT(a) FROM Alert a WHERE a.assignedTo.id = :userId AND a.status IN ('NEW', 'ASSIGNED', 'UNDER_REVIEW')")
     long countActiveForUser(@Param("userId") UUID userId);
+
+    Optional<Alert> findFirstByTransactionIdOrderByCreatedAtDesc(Long transactionId);
+
+    Optional<Alert> findFirstByClientIdOrderByCreatedAtDesc(Long clientId);
 }

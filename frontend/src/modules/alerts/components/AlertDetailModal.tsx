@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { colors } from '@/theme/tokens'
@@ -53,6 +54,7 @@ export default function AlertDetailModal({
   onAssign,
 }: AlertDetailModalProps) {
   const { success, error } = useNotification()
+  const navigate = useNavigate()
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false)
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false)
   const [targetStatus, setTargetStatus] = useState<AlertStatus | null>(null)
@@ -99,7 +101,6 @@ export default function AlertDetailModal({
             borderColor: colors.borderMedium,
           }}
         >
-          {/* Header */}
           <div
             className="p-5 border-b flex items-start justify-between shrink-0"
             style={{ borderColor: colors.borderSubtle, background: colors.bgSurface }}
@@ -134,7 +135,6 @@ export default function AlertDetailModal({
               </p>
             </div>
 
-            {/* Score de risque */}
             <div className="flex items-center gap-4">
               <div className="text-right">
                 <div className="text-xs uppercase font-semibold" style={{ color: colors.textMuted }}>
@@ -161,9 +161,7 @@ export default function AlertDetailModal({
             </div>
           </div>
 
-          {/* Content Body */}
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
-            {/* Description & Motifs */}
             <div
               className="p-4 rounded-xl border"
               style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -176,9 +174,75 @@ export default function AlertDetailModal({
               </p>
             </div>
 
-            {/* Grille : Client & Transaction */}
+            {(alert.status === 'ESCALATED' || alert.investigationCaseId || alert.investigationCaseReference) && (
+              <div
+                className="p-4 sm:p-5 rounded-xl border relative overflow-hidden transition-all shadow-lg"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(14, 165, 233, 0.10) 100%)',
+                  borderColor: 'rgba(99, 102, 241, 0.4)',
+                }}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-inner"
+                      style={{ background: 'rgba(99, 102, 241, 0.25)', color: '#818CF8' }}
+                    >
+                      <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                        <path d="M12 2a10 10 0 1010 10H12V2z" />
+                        <path d="M12 2a10 10 0 0110 10h-10V2z" />
+                        <path d="M12 12L2.5 7.5" />
+                        <path d="M12 12v9.5" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-black uppercase tracking-wider text-indigo-400">
+                          Dossier d'Investigation Actif
+                        </span>
+                        {alert.investigationCaseReference && (
+                          <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/40">
+                            {alert.investigationCaseReference}
+                          </span>
+                        )}
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          Copilote IA Activé
+                        </span>
+                      </div>
+                      <p className="text-xs mt-1.5 leading-relaxed" style={{ color: colors.textSecondary }}>
+                        Cette alerte est rattachée à un dossier d'investigation. L'assistant <strong>Copilote IA</strong> est synchronisé pour analyser les flux financiers, identifier les réseaux de collusion et générer des synthèses d'investigation.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose()
+                      if (alert.investigationCaseId) {
+                        navigate(`/investigations/${alert.investigationCaseId}`)
+                      } else {
+                        navigate('/investigations')
+                      }
+                    }}
+                    className="shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg transition-all hover:brightness-125 active:scale-95"
+                    style={{
+                      background: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                      <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
+                      <polyline points="15 3 21 3 21 9" />
+                      <line x1="10" y1="14" x2="21" y2="3" />
+                    </svg>
+                    Ouvrir dans Copilote IA
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Carte Transaction */}
               <div
                 className="p-4 rounded-xl border"
                 style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -234,7 +298,6 @@ export default function AlertDetailModal({
                 )}
               </div>
 
-              {/* Carte Client */}
               <div
                 className="p-4 rounded-xl border"
                 style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -285,7 +348,6 @@ export default function AlertDetailModal({
               </div>
             </div>
 
-            {/* Assignation Actuelle & Historique */}
             <div
               className="p-4 rounded-xl border"
               style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -356,7 +418,6 @@ export default function AlertDetailModal({
             </div>
           </div>
 
-          {/* Footer Actions */}
           <div
             className="p-4 border-t flex flex-wrap items-center justify-between gap-3 shrink-0"
             style={{ borderColor: colors.borderSubtle, background: colors.bgSurface }}
@@ -423,7 +484,6 @@ export default function AlertDetailModal({
         </div>
       </div>
 
-      {/* Modal Changement de Statut avec Commentaire (Zod + React Hook Form) */}
       {isCommentModalOpen && targetStatus && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
           <div

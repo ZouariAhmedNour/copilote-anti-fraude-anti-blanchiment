@@ -27,7 +27,6 @@ export default function AlertsPage() {
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
 
-  // Filtres
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<AlertStatus | ''>('')
   const [severityFilter, setSeverityFilter] = useState<AlertSeverity | ''>('')
@@ -75,7 +74,6 @@ export default function AlertsPage() {
       setSelectedAlert(detail)
       setIsDetailOpen(true)
     } catch {
-      // ignore
     }
   }
 
@@ -100,7 +98,6 @@ export default function AlertsPage() {
 
   return (
     <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight" style={{ color: colors.textPrimary }}>
@@ -143,9 +140,7 @@ export default function AlertsPage() {
         </div>
       </div>
 
-      {/* KPI Cards Ribbon */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-        {/* Total */}
         <div
           onClick={() => { setStatusFilter(''); setSeverityFilter(''); }}
           className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
@@ -162,7 +157,6 @@ export default function AlertsPage() {
           </div>
         </div>
 
-        {/* Nouvelles */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'NEW' ? '' : 'NEW')}
           className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
@@ -179,7 +173,6 @@ export default function AlertsPage() {
           </div>
         </div>
 
-        {/* En cours */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'UNDER_REVIEW' ? '' : 'UNDER_REVIEW')}
           className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
@@ -196,7 +189,6 @@ export default function AlertsPage() {
           </div>
         </div>
 
-        {/* Critiques */}
         <div
           onClick={() => setSeverityFilter(severityFilter === 'CRITICAL' ? '' : 'CRITICAL')}
           className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
@@ -213,7 +205,6 @@ export default function AlertsPage() {
           </div>
         </div>
 
-        {/* Escaladées */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'ESCALATED' ? '' : 'ESCALATED')}
           className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
@@ -230,7 +221,6 @@ export default function AlertsPage() {
           </div>
         </div>
 
-        {/* Résolues */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'RESOLVED' ? '' : 'RESOLVED')}
           className="p-4 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]"
@@ -248,12 +238,10 @@ export default function AlertsPage() {
         </div>
       </div>
 
-      {/* Filter and Search Bar */}
       <div
         className="p-4 rounded-xl border flex flex-col md:flex-row items-center gap-4"
         style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
       >
-        {/* Search */}
         <div className="relative flex-1 w-full">
           <input
             type="text"
@@ -279,7 +267,6 @@ export default function AlertsPage() {
           </svg>
         </div>
 
-        {/* Status Filter */}
         <div className="flex items-center gap-2 w-full md:w-auto">
           <select
             value={statusFilter}
@@ -303,7 +290,6 @@ export default function AlertsPage() {
             <option value="ESCALATED">Escaladée</option>
           </select>
 
-          {/* Severity Filter */}
           <select
             value={severityFilter}
             onChange={(e) => {
@@ -326,7 +312,6 @@ export default function AlertsPage() {
         </div>
       </div>
 
-      {/* Main Table */}
       <div
         className="rounded-2xl border overflow-hidden shadow-sm"
         style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -396,7 +381,6 @@ export default function AlertsPage() {
                       onClick={() => handleRowClick(item.id)}
                       className="cursor-pointer transition-colors hover:bg-white/[0.02]"
                     >
-                      {/* Réf & Sévérité */}
                       <td className="p-4">
                         <div className="font-mono font-bold" style={{ color: colors.textPrimary }}>
                           {item.reference}
@@ -409,7 +393,6 @@ export default function AlertsPage() {
                         </span>
                       </td>
 
-                      {/* Titre & Description */}
                       <td className="p-4 max-w-xs">
                         <p className="font-semibold line-clamp-1" style={{ color: colors.textPrimary }}>
                           {item.title}
@@ -419,7 +402,6 @@ export default function AlertsPage() {
                         </p>
                       </td>
 
-                      {/* Score Risque */}
                       <td className="p-4">
                         <div className="flex items-center gap-2">
                           <span
@@ -442,7 +424,6 @@ export default function AlertsPage() {
                         </div>
                       </td>
 
-                      {/* Client */}
                       <td className="p-4">
                         <div className="font-semibold" style={{ color: colors.textPrimary }}>
                           {item.clientName || 'Non rattaché'}
@@ -454,7 +435,6 @@ export default function AlertsPage() {
                         )}
                       </td>
 
-                      {/* Transaction */}
                       <td className="p-4">
                         {item.transactionReference ? (
                           <>
@@ -470,7 +450,6 @@ export default function AlertsPage() {
                         )}
                       </td>
 
-                      {/* Assigné */}
                       <td className="p-4">
                         {item.assignedToName ? (
                           <div className="flex items-center gap-2">
@@ -491,7 +470,6 @@ export default function AlertsPage() {
                         )}
                       </td>
 
-                      {/* Statut */}
                       <td className="p-4">
                         <span
                           className="px-2.5 py-1 rounded-full text-[11px] font-bold inline-block"
@@ -522,12 +500,10 @@ export default function AlertsPage() {
                         </span>
                       </td>
 
-                      {/* Date */}
                       <td className="p-4 text-[11px]" style={{ color: colors.textMuted }}>
                         {new Date(item.createdAt).toLocaleDateString('fr-FR')}
                       </td>
 
-                      {/* Action */}
                       <td className="p-4 text-right">
                         <button
                           onClick={(e) => {
@@ -548,7 +524,6 @@ export default function AlertsPage() {
           </table>
         </div>
 
-        {/* Footer pagination */}
         <div
           className="p-4 border-t flex items-center justify-between text-xs"
           style={{ borderColor: colors.borderSubtle, background: colors.bgElevated }}
@@ -581,7 +556,6 @@ export default function AlertsPage() {
         </div>
       </div>
 
-      {/* Modal Détail Alerte */}
       <AlertDetailModal
         alert={selectedAlert}
         isOpen={isDetailOpen}
@@ -590,7 +564,6 @@ export default function AlertsPage() {
         onStatusChange={handleStatusChange}
       />
 
-      {/* Modal Création Alerte */}
       <CreateAlertModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}

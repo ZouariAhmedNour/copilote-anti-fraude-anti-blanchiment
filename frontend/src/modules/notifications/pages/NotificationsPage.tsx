@@ -9,7 +9,6 @@ export default function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false)
   const navigate = useNavigate()
 
-  // Consommation du contexte global
   const {
     notifications,
     loadingNotifications,
@@ -43,7 +42,6 @@ export default function NotificationsPage() {
 
   return (
     <div className="p-4 lg:p-8 max-w-5xl mx-auto space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight" style={{ color: colors.textPrimary }}>
@@ -74,7 +72,6 @@ export default function NotificationsPage() {
         </div>
       </div>
 
-      {/* Filtres */}
       <div
         className="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3"
         style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
@@ -141,7 +138,6 @@ export default function NotificationsPage() {
         </label>
       </div>
 
-      {/* Liste */}
       <div
         className="rounded-2xl border divide-y divide-white/5 overflow-hidden shadow-sm"
         style={{ background: colors.bgSurface, borderColor: colors.borderSubtle }}
