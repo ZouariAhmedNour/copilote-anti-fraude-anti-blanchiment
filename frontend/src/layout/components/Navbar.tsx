@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/modules/auth/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import NotificationPopover from './NotificationPopover'
@@ -9,6 +10,7 @@ interface NavbarProps {
 }
 
 export default function Navbar({ onMenuToggle, onCollapseToggle, collapsed }: NavbarProps) {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
@@ -134,9 +136,10 @@ export default function Navbar({ onMenuToggle, onCollapseToggle, collapsed }: Na
 
         {/* User Avatar */}
         <div
+          onClick={() => navigate('/settings')}
           className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm cursor-pointer select-none transition-opacity duration-150 hover:opacity-85"
           style={{ background: 'var(--accent-teal)' }}
-          title={`${user?.firstName ?? ''} ${user?.lastName ?? ''}`}
+          title={`${user?.firstName ?? ''} ${user?.lastName ?? ''} · Ouvrir les paramètres`}
           aria-label="Profil utilisateur"
         >
           {initials}

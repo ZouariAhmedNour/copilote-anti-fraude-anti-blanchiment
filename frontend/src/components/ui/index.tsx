@@ -535,3 +535,7 @@ export function PlaceholderPage({ title, description, icon }: PlaceholderPagePro
     </div>
   )
 }
+
+// ─── Confirm Dialog ──────────────────────────────────────────────────────────
+export { ConfirmDialog } from './ConfirmDialog'
+export type { ConfirmDialogProps } from './ConfirmDialog'

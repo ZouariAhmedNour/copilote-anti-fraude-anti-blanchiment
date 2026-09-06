@@ -12,7 +12,15 @@ const SETTINGS_ROUTES: IRoute[] = [
     path: 'settings',
     element: SettingsPage,
     name: 'settings',
-    roles: [RoleEnum.SUPER_ADMIN, RoleEnum.ADMIN],
+    roles: [
+      RoleEnum.SUPER_ADMIN,
+      RoleEnum.ADMIN,
+      RoleEnum.ANALYST,
+      RoleEnum.AGENT,
+      RoleEnum.COMPLIANCE_OFFICER,
+      RoleEnum.SUPERVISOR,
+      RoleEnum.AUDITOR,
+    ],
     private: true,
   },
 ]

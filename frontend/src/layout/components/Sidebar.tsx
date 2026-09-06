@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '@/modules/auth/context/AuthContext'
 import { getNavGroupsForRole } from '@/layout/navigation/sidebarConfig'
 import { ROLE_LABELS, ROLE_COLORS, type AppRole } from '@/theme/tokens'
+import { ConfirmDialog } from '@/components/ui'
 
 interface SidebarProps {
   isOpen:   boolean
@@ -14,6 +15,7 @@ export default function Sidebar({ isOpen, onClose, collapsed }: SidebarProps) {
   const { user, logout } = useAuth()
   const location         = useLocation()
   const overlayRef       = useRef<HTMLDivElement>(null)
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
 
   const userRole = (user?.roles?.find((r) =>
     Object.keys(ROLE_LABELS).includes(r)
@@ -218,7 +220,7 @@ export default function Sidebar({ isOpen, onClose, collapsed }: SidebarProps) {
 
             {!collapsed && (
               <button
-                onClick={logout}
+                onClick={() => setShowLogoutConfirm(true)}
                 title="Se déconnecter"
                 className="btn-icon shrink-0 rounded-lg transition-all duration-150"
                 style={{ color: 'var(--text-faint)' }}
@@ -242,6 +244,21 @@ export default function Sidebar({ isOpen, onClose, collapsed }: SidebarProps) {
           </div>
         </div>
       </aside>
+
+      {/* Confirmation Dialog for Logout */}
+      <ConfirmDialog
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={() => {
+          setShowLogoutConfirm(false)
+          logout()
+        }}
+        title="Confirmer la déconnexion"
+        message="Êtes-vous sûr de vouloir vous déconnecter de TrustGuard ? Votre session active sera fermée et vos identifiants seront demandés à la prochaine connexion."
+        confirmText="Se déconnecter"
+        cancelText="Rester connecté"
+        variant="danger"
+      />
     </>
   )
 }
