@@ -31,7 +31,7 @@ import java.util.UUID;
         name = "User Management",
         description = "APIs for managing application users"
 )
-@PreAuthorize(SecurityRoles.SUPER_ADMIN)
+@PreAuthorize(SecurityRoles.ADMIN_OR_SUPER_ADMIN)
 public class UserController {
 
     private final UserService userService;

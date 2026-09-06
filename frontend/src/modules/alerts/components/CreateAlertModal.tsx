@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { colors } from '@/theme/tokens'
 import { createAlertSchema, type CreateAlertFormData } from '../schemas/alert.schema'
 import { useNotification } from '@/context/NotificationContext'
+import { ConfirmDialog } from '@/components/ui'
 import type { CreateAlertRequestDto } from '../types'
 
 interface CreateAlertModalProps {
@@ -14,6 +15,8 @@ interface CreateAlertModalProps {
 
 export default function CreateAlertModal({ isOpen, onClose, onCreated }: CreateAlertModalProps) {
   const { success, error } = useNotification()
+  const [pendingData, setPendingData] = useState<CreateAlertFormData | null>(null)
+  const [showConfirm, setShowConfirm] = useState(false)
 
   const {
     register,
@@ -32,6 +35,8 @@ export default function CreateAlertModal({ isOpen, onClose, onCreated }: CreateA
 
   useEffect(() => {
     if (isOpen) {
+      setShowConfirm(false)
+      setPendingData(null)
       reset({
         title: '',
         description: '',
@@ -43,21 +48,30 @@ export default function CreateAlertModal({ isOpen, onClose, onCreated }: CreateA
 
   if (!isOpen) return null
 
-  const onSubmit = async (data: CreateAlertFormData) => {
+  const handleFormSubmit = (data: CreateAlertFormData) => {
+    setPendingData(data)
+    setShowConfirm(true)
+  }
+
+  const handleConfirmedSubmit = async () => {
+    if (!pendingData) return
     try {
       await onCreated({
-        title: data.title,
-        description: data.description,
-        severity: data.severity,
-        riskScore: data.riskScore,
-        clientId: data.clientId,
-        transactionId: data.transactionId,
-        assignedToId: data.assignedToId,
+        title: pendingData.title,
+        description: pendingData.description,
+        severity: pendingData.severity,
+        riskScore: pendingData.riskScore,
+        clientId: pendingData.clientId,
+        transactionId: pendingData.transactionId,
+        assignedToId: pendingData.assignedToId,
       })
-      success('Alerte créée', `L'alerte "${data.title}" a été enregistrée avec succès.`)
+      success('Alerte créée', `L'alerte "${pendingData.title}" a été enregistrée avec succès.`)
+      setShowConfirm(false)
+      setPendingData(null)
       onClose()
     } catch {
       error('Erreur', "Impossible de créer l'alerte pour le moment.")
+      setShowConfirm(false)
     }
   }
 
@@ -85,7 +99,7 @@ export default function CreateAlertModal({ isOpen, onClose, onCreated }: CreateA
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="mt-4 space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: colors.textMuted }}>
               Titre du motif de l'alerte *
@@ -195,11 +209,29 @@ export default function CreateAlertModal({ isOpen, onClose, onCreated }: CreateA
               className="px-5 py-2 rounded-xl text-xs font-semibold transition-transform active:scale-95"
               style={{ background: colors.accentTeal, color: '#0B1220' }}
             >
-              {isSubmitting ? 'Création...' : 'Créer l\'alerte'}
+              Créer l'alerte
             </button>
           </div>
         </form>
       </div>
+
+      <ConfirmDialog
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        onConfirm={handleConfirmedSubmit}
+        loading={isSubmitting}
+        variant="info"
+        title="Confirmer la création de l'alerte"
+        confirmText="Confirmer et créer"
+        cancelText="Retour au formulaire"
+        message={
+          <span>
+            Êtes-vous sûr de vouloir enregistrer cette alerte avec le motif :{' '}
+            <strong style={{ color: colors.textPrimary }}>{pendingData?.title}</strong> et un score de risque de{' '}
+            <strong style={{ color: colors.warning }}>{pendingData?.riskScore}</strong> ?
+          </span>
+        }
+      />
     </div>
   )
 }

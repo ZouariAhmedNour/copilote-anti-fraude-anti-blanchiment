@@ -6,10 +6,10 @@
  * - Validation schema with Zod: strictly enforces Tunisian CIN and phone formats.
  * - Auto-fills extracted fields from CIN card scan via `setValue()` while letting the agent complete the rest.
  */
-import { useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, AlertBanner } from '@/components/ui'
+import { Button, AlertBanner, ConfirmDialog } from '@/components/ui'
 import { FormInput, FormSelect } from '@/components/form'
 import { colors, radius, shadows } from '@/theme/tokens'
 import {
@@ -33,7 +33,7 @@ interface ClientFormModalProps {
 
 const STATUS_OPTIONS = [
   { value: 'ACTIVE', label: 'Actif' },
-  { value: 'PENDING', label: 'En attente' },
+  { value: 'PENDING', label: 'En attente de vérification' },
   { value: 'INACTIVE', label: 'Inactif' },
   { value: 'SUSPENDED', label: 'Suspendu' },
 ]
@@ -48,6 +48,8 @@ export function ClientFormModal({
   onSubmit,
 }: ClientFormModalProps) {
   const isCreate = mode === 'create'
+  const [pendingValues, setPendingValues] = useState<ClientFormData | null>(null)
+  const [showConfirm, setShowConfirm] = useState(false)
 
   const {
     register,
@@ -75,6 +77,8 @@ export function ClientFormModal({
   // Reset form when modal opens or initialData changes
   useEffect(() => {
     if (isOpen) {
+      setShowConfirm(false)
+      setPendingValues(null)
       if (mode === 'edit' && initialData) {
         reset({
           firstName: initialData.firstName || '',
@@ -130,8 +134,16 @@ export function ClientFormModal({
 
   if (!isOpen) return null
 
-  const handleFormSubmit = async (values: ClientFormData) => {
-    await onSubmit(values as ClientRequestDto)
+  const handleFormSubmit = (values: ClientFormData) => {
+    setPendingValues(values)
+    setShowConfirm(true)
+  }
+
+  const handleConfirmedSubmit = async () => {
+    if (!pendingValues) return
+    await onSubmit(pendingValues as ClientRequestDto)
+    setShowConfirm(false)
+    setPendingValues(null)
   }
 
   const todayIso = new Date().toISOString().split('T')[0]
@@ -334,6 +346,35 @@ export function ClientFormModal({
           </div>
         </form>
       </div>
+
+      <ConfirmDialog
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        onConfirm={handleConfirmedSubmit}
+        loading={loading}
+        variant={isCreate ? 'info' : 'warning'}
+        title={isCreate ? "Confirmer la création du client" : "Confirmer la modification"}
+        confirmText={isCreate ? "Confirmer et créer" : "Confirmer et enregistrer"}
+        cancelText="Retour au formulaire"
+        message={
+          isCreate ? (
+            <span>
+              Êtes-vous sûr de vouloir créer le dossier client pour{' '}
+              <strong style={{ color: colors.textPrimary }}>
+                {pendingValues?.firstName} {pendingValues?.lastName}
+              </strong>{' '}
+              (CIN: {pendingValues?.identityNumber}) ?
+            </span>
+          ) : (
+            <span>
+              Êtes-vous sûr de vouloir enregistrer les modifications apportées au client{' '}
+              <strong style={{ color: colors.textPrimary }}>
+                {pendingValues?.firstName} {pendingValues?.lastName}
+              </strong> ?
+            </span>
+          )
+        }
+      />
     </div>
   )
 }

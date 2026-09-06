@@ -1,4 +1,4 @@
-﻿/**
+/**
  * UsersPage — Container page orchestrating User management state, React Query hooks, and UI components.
  *
  * ARCHITECTURE (Best Practices):
@@ -9,7 +9,7 @@
  */
 import { useState, useMemo } from 'react'
 import axios from 'axios'
-import { PageHeader, Button } from '@/components/ui'
+import { PageHeader, Button, ConfirmDialog } from '@/components/ui'
 import { pageWrap } from '@/styles/layouts'
 import { useNotification } from '@/context/NotificationContext'
 import {
@@ -68,6 +68,7 @@ export default function UsersPage() {
 
   const [detailUser, setDetailUser] = useState<UserResponseDto | null>(null)
   const [userToDelete, setUserToDelete] = useState<UserResponseDto | null>(null)
+  const [userToToggleStatus, setUserToToggleStatus] = useState<UserResponseDto | null>(null)
   const [apiFormError, setApiFormError] = useState<string | null>(null)
 
   // Filtered users
@@ -117,24 +118,30 @@ export default function UsersPage() {
     }
   }
 
-  const handleToggleStatus = async (user: UserResponseDto) => {
-    const nextStatus: UserStatus = user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
+  const handleRequestToggleStatus = (user: UserResponseDto) => {
+    setUserToToggleStatus(user)
+  }
+
+  const handleConfirmToggleStatus = async () => {
+    if (!userToToggleStatus) return
+    const nextStatus: UserStatus = userToToggleStatus.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
     try {
       await updateUserMutation.mutateAsync({
-        id: user.id,
+        id: userToToggleStatus.id,
         data: {
-          firstName: user.firstName,
-          lastName: user.lastName,
-          email: user.email,
-          phone: user.phone,
-          role: user.role,
+          firstName: userToToggleStatus.firstName,
+          lastName: userToToggleStatus.lastName,
+          email: userToToggleStatus.email,
+          phone: userToToggleStatus.phone,
+          role: userToToggleStatus.role,
           status: nextStatus,
         },
       })
       success(
         nextStatus === 'ACTIVE' ? 'Compte réactivé' : 'Compte désactivé',
-        `${user.firstName} ${user.lastName} est maintenant ${nextStatus === 'ACTIVE' ? 'actif' : 'inactif'}.`
+        `${userToToggleStatus.firstName} ${userToToggleStatus.lastName} est maintenant ${nextStatus === 'ACTIVE' ? 'actif' : 'inactif'}.`
       )
+      setUserToToggleStatus(null)
     } catch (err) {
       error('Erreur de mise à jour', extractErrorMessage(err))
     }
@@ -186,7 +193,7 @@ export default function UsersPage() {
         onViewDetail={setDetailUser}
         onEdit={handleOpenEdit}
         onDelete={setUserToDelete}
-        onToggleStatus={handleToggleStatus}
+        onToggleStatus={handleRequestToggleStatus}
         onCreateClick={handleOpenCreate}
       />
 
@@ -217,6 +224,29 @@ export default function UsersPage() {
         loading={deleteUserMutation.isPending}
         onCancel={() => setUserToDelete(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      {/* Status Toggle Confirmation Modal */}
+      <ConfirmDialog
+        isOpen={!!userToToggleStatus}
+        onClose={() => setUserToToggleStatus(null)}
+        onConfirm={handleConfirmToggleStatus}
+        loading={updateUserMutation.isPending}
+        title={userToToggleStatus?.status === 'ACTIVE' ? "Désactiver l'utilisateur" : "Réactiver l'utilisateur"}
+        variant={userToToggleStatus?.status === 'ACTIVE' ? 'warning' : 'success'}
+        confirmText={userToToggleStatus?.status === 'ACTIVE' ? 'Désactiver le compte' : 'Réactiver le compte'}
+        cancelText="Annuler"
+        message={
+          userToToggleStatus ? (
+            <span>
+              Êtes-vous sûr de vouloir {userToToggleStatus.status === 'ACTIVE' ? 'désactiver' : 'réactiver'} le compte de{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>
+                {userToToggleStatus.firstName} {userToToggleStatus.lastName}
+              </strong>{' '}
+              ({userToToggleStatus.email}) ?
+            </span>
+          ) : ''
+        }
       />
     </div>
   )

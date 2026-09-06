@@ -1,10 +1,10 @@
-﻿/**
+/**
  * UserFormModal — Create & Update User Form powered by React Hook Form + Zod.
  */
-import { useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, AlertBanner } from '@/components/ui'
+import { Button, AlertBanner, ConfirmDialog } from '@/components/ui'
 import { FormInput, FormSelect } from '@/components/form'
 import { colors, radius, shadows, type AppRole, type UserStatus } from '@/theme/tokens'
 import {
@@ -51,6 +51,8 @@ export function UserFormModal({
   onSubmit,
 }: UserFormModalProps) {
   const isCreate = mode === 'create'
+  const [pendingValues, setPendingValues] = useState<UserFormData | null>(null)
+  const [showConfirm, setShowConfirm] = useState(false)
 
   const {
     register,
@@ -72,6 +74,8 @@ export function UserFormModal({
 
   useEffect(() => {
     if (isOpen) {
+      setShowConfirm(false)
+      setPendingValues(null)
       if (mode === 'edit' && initialData) {
         reset({
           firstName: initialData.firstName || '',
@@ -97,26 +101,34 @@ export function UserFormModal({
 
   if (!isOpen) return null
 
-  const handleFormSubmit = async (values: UserFormData) => {
+  const handleFormSubmit = (values: UserFormData) => {
+    setPendingValues(values)
+    setShowConfirm(true)
+  }
+
+  const handleConfirmedSubmit = async () => {
+    if (!pendingValues) return
     if (isCreate) {
       await onSubmit({
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-        phone: values.phone || undefined,
-        role: values.role as AppRole,
-        password: values.password || '',
+        firstName: pendingValues.firstName,
+        lastName: pendingValues.lastName,
+        email: pendingValues.email,
+        phone: pendingValues.phone || undefined,
+        role: pendingValues.role as AppRole,
+        password: pendingValues.password || '',
       })
     } else {
       await onSubmit({
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-        phone: values.phone || undefined,
-        role: values.role as AppRole,
-        status: (values.status as UserStatus) || 'ACTIVE',
+        firstName: pendingValues.firstName,
+        lastName: pendingValues.lastName,
+        email: pendingValues.email,
+        phone: pendingValues.phone || undefined,
+        role: pendingValues.role as AppRole,
+        status: (pendingValues.status as UserStatus) || 'ACTIVE',
       })
     }
+    setShowConfirm(false)
+    setPendingValues(null)
   }
 
   return (
@@ -260,6 +272,37 @@ export function UserFormModal({
           </div>
         </form>
       </div>
+
+      <ConfirmDialog
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        onConfirm={handleConfirmedSubmit}
+        loading={loading}
+        variant={isCreate ? 'info' : 'warning'}
+        title={isCreate ? "Confirmer la création de l'utilisateur" : "Confirmer la modification"}
+        confirmText={isCreate ? "Confirmer et créer" : "Confirmer et enregistrer"}
+        cancelText="Retour au formulaire"
+        message={
+          isCreate ? (
+            <span>
+              Êtes-vous sûr de vouloir créer l'utilisateur{' '}
+              <strong style={{ color: colors.textPrimary }}>
+                {pendingValues?.firstName} {pendingValues?.lastName}
+              </strong>{' '}
+              ({pendingValues?.email}) avec le rôle{' '}
+              <strong style={{ color: colors.textPrimary }}>{pendingValues?.role}</strong> ?
+            </span>
+          ) : (
+            <span>
+              Êtes-vous sûr de vouloir enregistrer les modifications apportées à l'utilisateur{' '}
+              <strong style={{ color: colors.textPrimary }}>
+                {pendingValues?.firstName} {pendingValues?.lastName}
+              </strong>{' '}
+              ({pendingValues?.email}) ?
+            </span>
+          )
+        }
+      />
     </div>
   )
 }
