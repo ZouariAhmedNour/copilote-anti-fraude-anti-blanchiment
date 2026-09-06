@@ -17,8 +17,17 @@ import com.copilote.antifraud.backend.alert.repository.AlertRepository;
 import com.copilote.antifraud.backend.alert.service.AlertService;
 import com.copilote.antifraud.backend.client.models.Client;
 import com.copilote.antifraud.backend.client.repository.ClientRepository;
+import com.copilote.antifraud.backend.investigation.entity.InvestigationCase;
+import com.copilote.antifraud.backend.investigation.entity.InvestigationCaseAlert;
+import com.copilote.antifraud.backend.investigation.enums.InvestigationPriority;
+import com.copilote.antifraud.backend.investigation.enums.InvestigationStatus;
+import com.copilote.antifraud.backend.investigation.port.AlertSnapshot;
+import com.copilote.antifraud.backend.investigation.repository.InvestigationCaseAlertRepository;
+import com.copilote.antifraud.backend.investigation.repository.InvestigationCaseRepository;
+import com.copilote.antifraud.backend.investigation.service.InvestigationCaseService;
 import com.copilote.antifraud.backend.notification.enums.NotificationType;
 import com.copilote.antifraud.backend.notification.service.NotificationService;
+import com.copilote.antifraud.backend.risk.enums.RiskLevel;
 import com.copilote.antifraud.backend.transaction.entity.Transaction;
 import com.copilote.antifraud.backend.transaction.repository.TransactionRepository;
 import com.copilote.antifraud.backend.user.entity.User;
@@ -54,6 +63,34 @@ public class AlertServiceImpl implements AlertService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final AlertMapper alertMapper;
+    private final InvestigationCaseService investigationCaseService;
+    private final InvestigationCaseAlertRepository investigationCaseAlertRepository;
+    private final InvestigationCaseRepository investigationCaseRepository;
+
+    private record CaseLinkInfo(Long caseId, String caseReference) {}
+
+    private CaseLinkInfo findInvestigationCaseInfo(Alert alert) {
+        if (alert.getTransaction() != null) {
+            var linkOpt = investigationCaseAlertRepository.findByTransactionId(alert.getTransaction().getId());
+            if (linkOpt.isPresent()) {
+                Long caseId = linkOpt.get().getCaseId();
+                var caseOpt = investigationCaseRepository.findById(caseId);
+                if (caseOpt.isPresent()) {
+                    return new CaseLinkInfo(caseId, caseOpt.get().getReference());
+                }
+            }
+        }
+        if (alert.getClient() != null) {
+            var clientCaseOpt = investigationCaseRepository.findByClientIdAndStatusIn(
+                    alert.getClient().getId(),
+                    List.of(InvestigationStatus.OPEN, InvestigationStatus.IN_REVIEW, InvestigationStatus.ESCALATED)
+            );
+            if (clientCaseOpt.isPresent()) {
+                return new CaseLinkInfo(clientCaseOpt.get().getId(), clientCaseOpt.get().getReference());
+            }
+        }
+        return new CaseLinkInfo(null, null);
+    }
 
     private String generateUniqueReference() {
         String datePart = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
@@ -129,7 +166,8 @@ public class AlertServiceImpl implements AlertService {
         Alert alert = alertRepository.findById(id)
                 .orElseThrow(() -> new AlertNotFoundException(id));
         List<AlertAssignment> assignments = alertAssignmentRepository.findByAlertIdOrderByAssignedAtDesc(id);
-        return alertMapper.toDetailDto(alert, assignments);
+        CaseLinkInfo caseInfo = findInvestigationCaseInfo(alert);
+        return alertMapper.toDetailDto(alert, assignments, caseInfo.caseId(), caseInfo.caseReference());
     }
 
     @Override
@@ -223,7 +261,8 @@ public class AlertServiceImpl implements AlertService {
 
         log.info("Alerte {} réassignée à {}", updated.getReference(), newAssignee.getEmail());
         List<AlertAssignment> updatedHistory = alertAssignmentRepository.findByAlertIdOrderByAssignedAtDesc(id);
-        return alertMapper.toDetailDto(updated, updatedHistory);
+        CaseLinkInfo caseInfo = findInvestigationCaseInfo(updated);
+        return alertMapper.toDetailDto(updated, updatedHistory, caseInfo.caseId(), caseInfo.caseReference());
     }
 
     @Override
@@ -234,6 +273,11 @@ public class AlertServiceImpl implements AlertService {
         AlertStatus oldStatus = alert.getStatus();
         alert.setStatus(dto.getStatus());
         Alert updated = alertRepository.save(alert);
+
+        // Si escalade vers une investigation
+        if (dto.getStatus() == AlertStatus.ESCALATED) {
+            triggerInvestigationForAlert(updated, dto.getComment());
+        }
 
         // Notifier l'analyste assigné si différent de l'auteur de la modification
         if (alert.getAssignedTo() != null) {
@@ -249,7 +293,108 @@ public class AlertServiceImpl implements AlertService {
 
         log.info("Alerte {} : statut changé de {} vers {}", updated.getReference(), oldStatus, dto.getStatus());
         List<AlertAssignment> history = alertAssignmentRepository.findByAlertIdOrderByAssignedAtDesc(id);
-        return alertMapper.toDetailDto(updated, history);
+        CaseLinkInfo caseInfo = findInvestigationCaseInfo(updated);
+        return alertMapper.toDetailDto(updated, history, caseInfo.caseId(), caseInfo.caseReference());
+    }
+
+    private void triggerInvestigationForAlert(Alert alert, String comment) {
+        Long transactionId = alert.getTransaction() != null ? alert.getTransaction().getId() : null;
+        Long clientId = alert.getClient() != null ? alert.getClient().getId() : null;
+        Integer riskScore = alert.getRiskScore() != null ? alert.getRiskScore().intValue() : 75;
+        RiskLevel riskLevel = switch (alert.getSeverity()) {
+            case CRITICAL -> RiskLevel.CRITICAL;
+            case HIGH -> RiskLevel.HIGH;
+            case MEDIUM -> RiskLevel.MEDIUM;
+            case LOW -> RiskLevel.NORMAL;
+        };
+        Long numericAlertId = Math.abs(alert.getId().getMostSignificantBits());
+        String reason = comment != null && !comment.isBlank()
+                ? comment
+                : (alert.getDescription() != null ? alert.getDescription() : alert.getTitle());
+
+        if (transactionId != null && clientId != null) {
+            AlertSnapshot snapshot = new AlertSnapshot(
+                    numericAlertId,
+                    transactionId,
+                    clientId,
+                    riskScore,
+                    riskLevel,
+                    reason,
+                    alert.getCreatedAt()
+            );
+
+            try {
+                var outcome = investigationCaseService.registerAlert(snapshot);
+                log.info("Alerte {} escaladée : dossier d'investigation {} {}", alert.getReference(), outcome.reference(),
+                        outcome.caseCreated() ? "créé" : "rattaché");
+
+                if (alert.getAssignedTo() != null) {
+                    notificationService.sendNotification(
+                            alert.getAssignedTo(),
+                            alert,
+                            NotificationType.INVESTIGATION_OPENED,
+                            "Dossier d'investigation ouvert : " + outcome.reference(),
+                            String.format("L'alerte '%s' a été escaladée vers le dossier %s. Le copilote IA d'investigation est prêt.",
+                                    alert.getReference(), outcome.reference())
+                    );
+                }
+            } catch (Exception ex) {
+                log.error("Erreur lors de l'enregistrement de l'investigation pour l'alerte {}: {}", alert.getReference(), ex.getMessage());
+            }
+        } else if (clientId != null) {
+            // Alerte rattachée à un client sans transaction bancaire directe
+            try {
+                var existingCase = investigationCaseRepository.findByClientIdAndStatusIn(
+                        clientId,
+                        List.of(InvestigationStatus.OPEN, InvestigationStatus.IN_REVIEW, InvestigationStatus.ESCALATED)
+                );
+                InvestigationCase kase;
+                boolean created = false;
+                if (existingCase.isPresent()) {
+                    kase = existingCase.get();
+                    kase.setAlertCount(kase.getAlertCount() + 1);
+                    if (riskScore > kase.getMaxRiskScore()) {
+                        kase.setMaxRiskScore(riskScore);
+                        kase.setMaxRiskLevel(riskLevel);
+                    }
+                    kase.setLastAlertAt(LocalDateTime.now());
+                    investigationCaseRepository.save(kase);
+                } else {
+                    Long seq = investigationCaseRepository.nextReferenceSequence();
+                    String ref = seq != null ? String.format("INV-2026-%06d", seq) : "INV-2026-" + System.currentTimeMillis();
+                    kase = InvestigationCase.builder()
+                            .reference(ref)
+                            .clientId(clientId)
+                            .status(InvestigationStatus.OPEN)
+                            .priority(InvestigationPriority.fromRiskLevel(riskLevel))
+                            .title("Client #" + clientId + " - alerte " + alert.getReference())
+                            .alertCount(1)
+                            .totalAmount(BigDecimal.ZERO)
+                            .maxRiskScore(riskScore)
+                            .maxRiskLevel(riskLevel)
+                            .openedAt(LocalDateTime.now())
+                            .build();
+                    kase = investigationCaseRepository.save(kase);
+                    created = true;
+                }
+                log.info("Alerte {} rattachée au dossier client {} (créé={})", alert.getReference(), kase.getReference(), created);
+
+                if (alert.getAssignedTo() != null) {
+                    notificationService.sendNotification(
+                            alert.getAssignedTo(),
+                            alert,
+                            NotificationType.INVESTIGATION_OPENED,
+                            "Dossier d'investigation : " + kase.getReference(),
+                            String.format("L'alerte '%s' a été escaladée vers le dossier %s. Le copilote IA est prêt.",
+                                    alert.getReference(), kase.getReference())
+                    );
+                }
+            } catch (Exception ex) {
+                log.error("Erreur lors du rattachement au dossier client pour l'alerte {}: {}", alert.getReference(), ex.getMessage());
+            }
+        } else {
+            log.warn("Alerte {} escaladée mais aucun client ni transaction n'est rattaché pour ouvrir un dossier.", alert.getReference());
+        }
     }
 
     @Override

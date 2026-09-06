@@ -83,6 +83,10 @@ export interface AlertDetailResponseDto {
   assignedToEmail?: string
   assignedToRole?: string
 
+  // Investigation / Dossier
+  investigationCaseId?: number
+  investigationCaseReference?: string
+
   // History
   assignments: AlertAssignmentResponseDto[]
 }

@@ -59,4 +59,8 @@ public class AlertDetailResponseDto {
 
     // Assignment history
     private List<AlertAssignmentResponseDto> assignments;
+
+    // Investigation case link
+    private Long investigationCaseId;
+    private String investigationCaseReference;
 }

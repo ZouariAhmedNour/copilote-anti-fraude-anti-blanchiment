@@ -70,6 +70,10 @@ public class AlertMapper {
     }
 
     public AlertDetailResponseDto toDetailDto(Alert alert, List<AlertAssignment> assignments) {
+        return toDetailDto(alert, assignments, null, null);
+    }
+
+    public AlertDetailResponseDto toDetailDto(Alert alert, List<AlertAssignment> assignments, Long investigationCaseId, String investigationCaseReference) {
         if (alert == null) return null;
 
         var builder = AlertDetailResponseDto.builder()
@@ -81,7 +85,9 @@ public class AlertMapper {
                 .status(alert.getStatus())
                 .riskScore(alert.getRiskScore())
                 .createdAt(alert.getCreatedAt())
-                .updatedAt(alert.getUpdatedAt());
+                .updatedAt(alert.getUpdatedAt())
+                .investigationCaseId(investigationCaseId)
+                .investigationCaseReference(investigationCaseReference);
 
         if (alert.getClient() != null) {
             var c = alert.getClient();
