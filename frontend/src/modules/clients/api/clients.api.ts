@@ -1,4 +1,4 @@
-﻿import apiClient from '@/api/client'
+import apiClient from '@/api/client'
 import { API_ENDPOINTS } from '@/app/config/endpoints'
 
 export interface ClientResponseDto {
@@ -79,3 +79,5 @@ export const clientsApi = {
     return response.data
   },
 }
+
+export const fetchClientById = (id: number) => clientsApi.getClientById(id)

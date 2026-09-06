@@ -18,6 +18,7 @@ import AUDIT_ROUTES from '@/modules/audit/routes'
 import USERS_ROUTES from '@/modules/users/routes'
 import SETTINGS_ROUTES from '@/modules/settings/routes'
 import BEHAVIOR_ROUTES from '@/modules/behavior/routes'
+import NOTIFICATIONS_ROUTES from '@/modules/notifications/routes'
 
 export const GLOBAL_ROUTES: { PUBLIC: IRoute[]; PRIVATE: IRoute[] } = {
   PUBLIC: [...AUTH_ROUTES],
@@ -34,6 +35,7 @@ export const GLOBAL_ROUTES: { PUBLIC: IRoute[]; PRIVATE: IRoute[] } = {
     ...AUDIT_ROUTES,
     ...USERS_ROUTES,
     ...SETTINGS_ROUTES,
-    ...BEHAVIOR_ROUTES
+    ...BEHAVIOR_ROUTES,
+    ...NOTIFICATIONS_ROUTES
   ],
 }

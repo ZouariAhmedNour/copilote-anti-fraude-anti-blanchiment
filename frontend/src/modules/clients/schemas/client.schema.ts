@@ -1,4 +1,4 @@
-﻿/**
+/**
  * client.schema.ts — Zod validation schemas for the Client module.
  */
 import { z } from 'zod'
@@ -33,7 +33,7 @@ export const baseClientSchema = z.object({
     .string()
     .trim()
     .refine((val) => {
-      const clean = val.replace(/[\s\-]/g, '')
+      const clean = val.replace(/[\s-]/g, '')
       return TN_PHONE_REGEX.test(clean)
     }, 'Numéro de téléphone tunisien invalide (+216 XX XXX XXX).'),
 
