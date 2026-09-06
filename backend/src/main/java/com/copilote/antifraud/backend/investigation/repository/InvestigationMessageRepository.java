@@ -25,6 +25,12 @@ public interface InvestigationMessageRepository extends JpaRepository<Investigat
     List<InvestigationMessage> findByCaseIdOrderByIdDesc(Long caseId, Pageable pageable);
 
     /**
+     * Messages rejouables au modele (USER et ASSISTANT), tries du plus recent au plus ancien.
+     */
+    @Query("select m from InvestigationMessage m where m.caseId = :caseId and m.role in (com.copilote.antifraud.backend.investigation.enums.MessageRole.USER, com.copilote.antifraud.backend.investigation.enums.MessageRole.ASSISTANT) order by m.id desc")
+    List<InvestigationMessage> findReplayableByCaseId(@Param("caseId") Long caseId, Pageable pageable);
+
+    /**
      * Numero du dernier echange, ou {@code null} si la conversation est vide.
      *
      * <p>{@code Integer} et non {@code int} : {@code max()} sur un ensemble vide
