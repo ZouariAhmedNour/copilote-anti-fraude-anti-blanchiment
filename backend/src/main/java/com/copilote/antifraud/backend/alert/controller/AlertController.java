@@ -12,10 +12,16 @@ import com.copilote.antifraud.backend.alert.service.AlertService;
 import com.copilote.antifraud.backend.auth.security.SecurityRoles;
 import com.copilote.antifraud.backend.user.entity.User;
 import com.copilote.antifraud.backend.user.repository.UserRepository;
+
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -33,6 +39,7 @@ import java.util.UUID;
 @RequestMapping("/api/v1/alerts")
 @RequiredArgsConstructor
 @Tag(name = "Alerts", description = "Endpoints de gestion et d'investigation des alertes AML / Fraude")
+@SecurityRequirement(name = "bearerAuth")
 @PreAuthorize(SecurityRoles.STAFF)
 public class AlertController {
 
@@ -57,33 +64,78 @@ public class AlertController {
     }
 
     @GetMapping
-    @Operation(summary = "Rechercher et filtrer les alertes")
+    @Operation(
+            summary = "Rechercher et filtrer les alertes",
+            description = """
+                    Recherche paginée d'alertes AML et Fraude avec filtres multicritères :
+                    - status : statut du cycle de vie (NEW, IN_REVIEW, ESCALATED, RESOLVED, CLOSED_FALSE_POSITIVE, etc.)
+                    - severity : niveau de criticité (LOW, MEDIUM, HIGH, CRITICAL)
+                    - clientId : filtrer sur un client précis
+                    - assignedToId : filtrer sur l'analyste affecté
+                    - query : recherche textuelle libre dans la référence, le titre ou la description
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Page d'alertes récupérée avec succès"),
+            @ApiResponse(responseCode = "403", description = "Accès refusé : rôle STAFF requis")
+    })
     public ResponseEntity<Page<AlertResponseDto>> search(
-            @RequestParam(required = false) AlertStatus status,
-            @RequestParam(required = false) AlertSeverity severity,
-            @RequestParam(required = false) Long clientId,
-            @RequestParam(required = false) UUID assignedToId,
-            @RequestParam(required = false) String query,
-            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @Parameter(description = "Filtrer par statut de l'alerte") @RequestParam(required = false) AlertStatus status,
+            @Parameter(description = "Filtrer par sévérité") @RequestParam(required = false) AlertSeverity severity,
+            @Parameter(description = "Filtrer par identifiant client") @RequestParam(required = false) Long clientId,
+            @Parameter(description = "Filtrer par identifiant analyste assigné") @RequestParam(required = false) UUID assignedToId,
+            @Parameter(description = "Recherche textuelle libre") @RequestParam(required = false) String query,
+            @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
 
         return ResponseEntity.ok(alertService.search(status, severity, clientId, assignedToId, query, pageable));
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Obtenir les détails complets d'une alerte")
-    public ResponseEntity<AlertDetailResponseDto> getById(@PathVariable UUID id) {
+    @Operation(
+            summary = "Obtenir les détails complets d'une alerte",
+            description = """
+                    Retourne l'ensemble des informations d'une alerte :
+                    - Données d'alerte (référence, statut, sévérité, score calculé).
+                    - Informations sur le client concerné.
+                    - Détails de la transaction bancaire liée (montant, motif, compte source, bénéficiaire).
+                    - Historique des actions et commentaires d'investigation.
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Alerte trouvée"),
+            @ApiResponse(responseCode = "404", description = "Alerte introuvable")
+    })
+    public ResponseEntity<AlertDetailResponseDto> getById(
+            @Parameter(description = "Identifiant UUID de l'alerte", example = "a5b20420-c6e5-403f-af28-cbfefbf58dfc", required = true)
+            @PathVariable UUID id) {
         return ResponseEntity.ok(alertService.getById(id));
     }
 
     @PostMapping
-    @Operation(summary = "Créer manuellement une alerte")
+    @Operation(
+            summary = "Créer manuellement une alerte",
+            description = "Permet à un analyste ou superviseur de consigner manuellement une alerte de fraude ou suspicion de blanchiment."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Alerte créée avec succès"),
+            @ApiResponse(responseCode = "400", description = "Données d'alerte invalides")
+    })
     public ResponseEntity<AlertResponseDto> create(@Valid @RequestBody CreateAlertRequestDto dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(alertService.create(dto));
     }
 
     @RequestMapping(value = "/{id}/assign", method = {RequestMethod.POST, RequestMethod.PATCH})
-    @Operation(summary = "Assigner une alerte à un analyste")
+    @Operation(
+            summary = "Assigner une alerte à un analyste",
+            description = "Affecte le traitement de l'alerte à un membre de l'équipe (analyste ou responsable de conformité) et journalise l'action."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Alerte assignée avec succès"),
+            @ApiResponse(responseCode = "400", description = "Données d'assignation invalides"),
+            @ApiResponse(responseCode = "404", description = "Alerte ou utilisateur assigné introuvable")
+    })
     public ResponseEntity<AlertDetailResponseDto> assign(
+            @Parameter(description = "Identifiant UUID de l'alerte", example = "a5b20420-c6e5-403f-af28-cbfefbf58dfc", required = true)
             @PathVariable UUID id,
             @Valid @RequestBody AssignAlertRequestDto dto,
             Authentication authentication) {
@@ -92,8 +144,23 @@ public class AlertController {
     }
 
     @PatchMapping("/{id}/status")
-    @Operation(summary = "Mettre à jour le statut d'une alerte")
+    @Operation(
+            summary = "Mettre à jour le statut d'une alerte",
+            description = """
+                    Fait évoluer le statut du cycle de vie de l'alerte :
+                    - NEW -> IN_REVIEW : prise en charge
+                    - IN_REVIEW -> ESCALATED : escalade vers la conformité / superviseur
+                    - IN_REVIEW / ESCALATED -> CLOSED_FALSE_POSITIVE : faux positif avéré
+                    - IN_REVIEW / ESCALATED -> RESOLVED : fraude confirmée et traitée
+                    """
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Statut de l'alerte mis à jour"),
+            @ApiResponse(responseCode = "400", description = "Transition de statut invalide ou note manquante"),
+            @ApiResponse(responseCode = "404", description = "Alerte introuvable")
+    })
     public ResponseEntity<AlertDetailResponseDto> updateStatus(
+            @Parameter(description = "Identifiant UUID de l'alerte", example = "a5b20420-c6e5-403f-af28-cbfefbf58dfc", required = true)
             @PathVariable UUID id,
             @Valid @RequestBody UpdateAlertStatusDto dto,
             Authentication authentication) {
@@ -102,7 +169,11 @@ public class AlertController {
     }
 
     @GetMapping("/stats")
-    @Operation(summary = "Obtenir les compteurs et statistiques d'alertes")
+    @Operation(
+            summary = "Obtenir les compteurs et statistiques d'alertes",
+            description = "Fournit les métriques globales destinées au tableau de bord : nombre total d'alertes, répartition par sévérité (CRITICAL, HIGH, MEDIUM, LOW) et par statut de traitement."
+    )
+    @ApiResponse(responseCode = "200", description = "Statistiques calculées avec succès")
     public ResponseEntity<AlertStatsDto> getStats() {
         return ResponseEntity.ok(alertService.getStats());
     }
