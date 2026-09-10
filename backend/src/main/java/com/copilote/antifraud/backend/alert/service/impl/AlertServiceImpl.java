@@ -17,6 +17,8 @@ import com.copilote.antifraud.backend.alert.repository.AlertRepository;
 import com.copilote.antifraud.backend.alert.service.AlertService;
 import com.copilote.antifraud.backend.client.models.Client;
 import com.copilote.antifraud.backend.client.repository.ClientRepository;
+import com.copilote.antifraud.backend.enums.Role;
+import com.copilote.antifraud.backend.enums.UserStatus;
 import com.copilote.antifraud.backend.investigation.entity.InvestigationCase;
 import com.copilote.antifraud.backend.investigation.entity.InvestigationCaseAlert;
 import com.copilote.antifraud.backend.investigation.enums.InvestigationPriority;
@@ -154,6 +156,21 @@ public class AlertServiceImpl implements AlertService {
                     String.format("L'alerte '%s' (Sévérité: %s, Score: %s) vous a été assignée.",
                             saved.getTitle(), saved.getSeverity(), saved.getRiskScore())
             );
+        } else {
+            List<User> staffUsers = userRepository.findByRoleInAndStatus(
+                    List.of(Role.ANALYST, Role.COMPLIANCE_OFFICER, Role.SUPERVISOR, Role.ADMIN),
+                    UserStatus.ACTIVE
+            );
+            for (User staff : staffUsers) {
+                notificationService.sendNotification(
+                        staff,
+                        saved,
+                        NotificationType.ALERT_CREATED,
+                        "Nouvelle alerte détectée : " + saved.getReference(),
+                        String.format("Alerte '%s' (Sévérité: %s, Score: %s) en attente d'attribution.",
+                                saved.getTitle(), saved.getSeverity(), saved.getRiskScore())
+                );
+            }
         }
 
         log.info("Alerte créée avec succès : ref={}", saved.getReference());
