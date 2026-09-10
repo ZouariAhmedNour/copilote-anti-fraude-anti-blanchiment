@@ -5,18 +5,12 @@ import com.copilote.antifraud.backend.account.enums.AccountStatus;
 import com.copilote.antifraud.backend.account.models.Account;
 import com.copilote.antifraud.backend.account.repository.AccountRepository;
 
-import com.copilote.antifraud.backend.alert.dto.request.CreateAlertRequestDto;
-import com.copilote.antifraud.backend.alert.enums.AlertSeverity;
-import com.copilote.antifraud.backend.alert.service.AlertService;
-
 import com.copilote.antifraud.backend.beneficiary.entity.Beneficiary;
 import com.copilote.antifraud.backend.beneficiary.service.BeneficiaryService;
 
 import com.copilote.antifraud.backend.client.models.Client;
 
-import com.copilote.antifraud.backend.risk.dto.response.RiskAssessmentResponseDto;
-import com.copilote.antifraud.backend.risk.enums.RiskLevel;
-import com.copilote.antifraud.backend.risk.service.RiskEngineService;
+import com.copilote.antifraud.backend.transaction.event.TransactionCreatedEvent;
 
 import com.copilote.antifraud.backend.transaction.dto.request.TransactionRequestDto;
 import com.copilote.antifraud.backend.transaction.dto.response.TransactionResponseDto;
@@ -40,6 +34,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -66,9 +61,7 @@ public class TransactionServiceImpl
 
     private final TransactionReferenceGenerator referenceGenerator;
 
-    private final RiskEngineService riskEngineService;
-
-    private final AlertService alertService;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     // ============================================================
@@ -408,10 +401,14 @@ public class TransactionServiceImpl
 
 
         // --------------------------------------------------------
-        // 19. Automatic Risk Evaluation & Alert Triggering
+        // 19. Publish event for risk evaluation AFTER commit
+        //     TransactionCreatedEventListener fires AFTER_COMMIT
+        //     so the risk engine sees the committed row in DB.
         // --------------------------------------------------------
 
-        triggerRiskEvaluationAndAlert(saved);
+        eventPublisher.publishEvent(
+                new TransactionCreatedEvent(saved.getId(), owner.getId())
+        );
 
 
         // --------------------------------------------------------
@@ -835,50 +832,4 @@ public class TransactionServiceImpl
     }
 
 
-    // ============================================================
-    // AUTOMATIC RISK EVALUATION & ALERT TRIGGERING
-    // ============================================================
-
-    private void triggerRiskEvaluationAndAlert(Transaction transaction) {
-        try {
-            RiskAssessmentResponseDto assessment = riskEngineService.evaluateTransaction(transaction.getId());
-
-            if (Boolean.TRUE.equals(assessment.getAlertTriggered())) {
-                AlertSeverity severity = mapRiskLevelToAlertSeverity(assessment.getRiskLevel());
-
-                CreateAlertRequestDto alertDto = CreateAlertRequestDto.builder()
-                        .title("Alerte Fraude : " + (assessment.getRiskLevel() != null ? assessment.getRiskLevel().getLabel() : "Suspicion détectée"))
-                        .description(assessment.getAlertReason() != null ? assessment.getAlertReason()
-                                : "Anomalie comportementale détectée automatiquement (Score: " + assessment.getTotalScore() + "/100)")
-                        .severity(severity)
-                        .riskScore(assessment.getTotalScore() != null ? BigDecimal.valueOf(assessment.getTotalScore()) : BigDecimal.valueOf(70))
-                        .clientId(transaction.getSourceAccount() != null && transaction.getSourceAccount().getClient() != null
-                                ? transaction.getSourceAccount().getClient().getId() : null)
-                        .transactionId(transaction.getId())
-                        .build();
-
-                alertService.create(alertDto);
-                log.warn("Alerte de fraude automatique créée pour transaction {} (client {}) - Score: {}, Sévérité: {}",
-                        transaction.getId(), alertDto.getClientId(), assessment.getTotalScore(), severity);
-            } else {
-                log.info("Transaction {} évaluée conforme par le moteur de risque (Score: {})",
-                        transaction.getId(), assessment.getTotalScore());
-            }
-        } catch (Exception ex) {
-            log.error("Erreur lors de l'évaluation automatique du risque pour la transaction {}: {}",
-                    transaction.getId(), ex.getMessage(), ex);
-        }
-    }
-
-    private AlertSeverity mapRiskLevelToAlertSeverity(RiskLevel level) {
-        if (level == null) {
-            return AlertSeverity.MEDIUM;
-        }
-        return switch (level) {
-            case CRITICAL -> AlertSeverity.CRITICAL;
-            case HIGH -> AlertSeverity.HIGH;
-            case MEDIUM -> AlertSeverity.MEDIUM;
-            case NORMAL -> AlertSeverity.LOW;
-        };
-    }
-}
+}
