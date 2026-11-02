@@ -37,7 +37,7 @@ public class ClientController {
     private final ClientService clientService;
     private final OcrClientService ocrClientService;
 
-    @PreAuthorize(SecurityRoles.AGENT)
+    @PreAuthorize(SecurityRoles.STAFF)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a new client")
@@ -48,7 +48,7 @@ public class ClientController {
         return clientService.createClient(requestDto);
     }
 
-    @PreAuthorize(SecurityRoles.AGENT)
+    @PreAuthorize(SecurityRoles.STAFF)
     @PostMapping(value = "/ocr-cin", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             summary = "Extract identity data from a CIN card image",
