@@ -135,21 +135,34 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
     )
     setUnreadCount((prev) => Math.max(0, prev - 1))
-    await apiMarkAsRead(id)
-  }, [])
+    try {
+      await apiMarkAsRead(id)
+    } catch {
+      // Echec serveur : on resynchronise avec l'etat reel plutot que de mentir
+      void refreshNotifications()
+    }
+  }, [refreshNotifications])
 
   const markAllAsRead = useCallback(async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
     setUnreadCount(0)
-    await apiMarkAllAsRead()
-    success('Notifications mises à jour', 'Toutes les notifications ont été marquées comme lues.')
-  }, [success])
+    try {
+      await apiMarkAllAsRead()
+      success('Notifications mises à jour', 'Toutes les notifications ont été marquées comme lues.')
+    } catch {
+      void refreshNotifications()
+    }
+  }, [success, refreshNotifications])
 
   const removeNotification = useCallback(async (id: string) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id))
-    await apiDeleteNotification(id)
-    info('Notification supprimée')
-  }, [info])
+    try {
+      await apiDeleteNotification(id)
+      info('Notification supprimée')
+    } catch {
+      void refreshNotifications()
+    }
+  }, [info, refreshNotifications])
 
   // Polling doux des notifications toutes les 45 secondes
   useEffect(() => {

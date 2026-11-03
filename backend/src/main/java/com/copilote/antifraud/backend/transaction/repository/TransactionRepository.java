@@ -1,5 +1,7 @@
 package com.copilote.antifraud.backend.transaction.repository;
 
+import java.time.LocalDateTime;
+
 import com.copilote.antifraud.backend.transaction.enums.TransactionStatus;
 import com.copilote.antifraud.backend.transaction.entity.Transaction;
 import org.springframework.data.domain.Page;
@@ -42,6 +44,12 @@ public interface TransactionRepository
 
     Page<Transaction> findByBeneficiary_RibIgnoreCase(
             String rib,
+            Pageable pageable
+    );
+
+    Page<Transaction> findBySourceAccount_Client_IdAndTransactionDateGreaterThanEqual(
+            Long clientId,
+            LocalDateTime since,
             Pageable pageable
     );
 }

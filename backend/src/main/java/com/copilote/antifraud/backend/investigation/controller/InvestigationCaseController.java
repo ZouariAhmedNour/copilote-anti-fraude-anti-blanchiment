@@ -6,7 +6,11 @@ import com.copilote.antifraud.backend.investigation.dto.request.CaseStatusUpdate
 import com.copilote.antifraud.backend.investigation.dto.response.CaseAlertResponseDto;
 import com.copilote.antifraud.backend.investigation.dto.response.InvestigationCaseResponseDto;
 import com.copilote.antifraud.backend.investigation.dto.response.InvestigationCaseSummaryDto;
+import com.copilote.antifraud.backend.investigation.dto.request.ManualScanRequestDto;
+import com.copilote.antifraud.backend.investigation.dto.response.ManualScanResponseDto;
 import com.copilote.antifraud.backend.investigation.service.InvestigationCaseService;
+import com.copilote.antifraud.backend.investigation.service.ManualScanService;
+import com.copilote.antifraud.backend.risk.service.ClientRiskScoreService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -20,6 +24,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -68,6 +73,8 @@ public class InvestigationCaseController {
             "hasAnyRole('SUPER_ADMIN','ADMIN','ANALYST','SUPERVISOR','COMPLIANCE_OFFICER')";
 
     private final InvestigationCaseService caseService;
+    private final ManualScanService manualScanService;
+    private final ClientRiskScoreService clientRiskScoreService;
 
     // ==================================================================
     // Lecture
@@ -200,5 +207,38 @@ public class InvestigationCaseController {
             @Valid @RequestBody AlertVerdictRequestDto request,
             Authentication authentication) {
         return ResponseEntity.ok(caseService.setVerdict(caseId, linkId, request, authentication.getName()));
+    }
+
+    // ==================================================================
+    // Scan manuel
+    // ==================================================================
+
+    /**
+     * Endpoint appele par le bouton « Scanner » du volet Investigations
+     * (frontend : investigationApi.scanClient). Le service ManualScanService
+     * existait, mais aucun endpoint ne l'exposait : le front recevait une erreur.
+     */
+    @PostMapping("/clients/{clientId}/scan")
+    @PreAuthorize(CAN_WRITE)
+    @Operation(summary = "Scanner manuellement les transactions d'un client",
+            description = "Evalue les transactions emises du client (les plus recentes d'abord) et "
+                    + "rattache au dossier vivant celles qui atteignent le seuil. Ouvre le dossier "
+                    + "s'il n'existe pas. Idempotent.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Dossier ouvert ou alimente"),
+            @ApiResponse(responseCode = "400", description = "Scan desactive, motif manquant, aucune transaction, ou rien au-dessus du seuil"),
+            @ApiResponse(responseCode = "404", description = "Client inexistant")
+    })
+    public ResponseEntity<ManualScanResponseDto> scanClient(
+            @PathVariable Long clientId,
+            @Valid @RequestBody ManualScanRequestDto request,
+            Authentication authentication) {
+        try {
+            return ResponseEntity.ok(manualScanService.scanClient(clientId, request, authentication.getName()));
+        } finally {
+            // Le scan a (re)evalue les transactions : le score client doit suivre,
+            // y compris quand rien n'a franchi le seuil (reponse 400).
+            clientRiskScoreService.refreshClientScore(clientId);
+        }
     }
 }

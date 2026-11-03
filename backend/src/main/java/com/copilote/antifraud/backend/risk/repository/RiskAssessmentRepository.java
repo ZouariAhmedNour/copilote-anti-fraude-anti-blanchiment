@@ -1,5 +1,11 @@
 package com.copilote.antifraud.backend.risk.repository;
 
+import java.time.LocalDateTime;
+
+import org.springframework.data.repository.query.Param;
+
+import org.springframework.data.jpa.repository.Query;
+
 import com.copilote.antifraud.backend.risk.entity.RiskAssessment;
 import com.copilote.antifraud.backend.risk.enums.RiskLevel;
 import org.springframework.data.domain.Pageable;
@@ -29,4 +35,12 @@ public interface RiskAssessmentRepository extends JpaRepository<RiskAssessment, 
 
     /** Filtered supervision queue, when a supervisor only wants the top levels. */
     List<RiskAssessment> findByRiskLevelInOrderByTotalScoreDesc(List<RiskLevel> levels);
+
+    /**
+     * Pire score de risque parmi les transactions du client datees apres {@code since}.
+     * Sert a alimenter {@code client.risk_score} : null si aucune evaluation.
+     */
+    @Query("SELECT MAX(r.totalScore) FROM RiskAssessment r, Transaction t "
+            + "WHERE t.id = r.transactionId AND r.clientId = :clientId AND t.transactionDate >= :since")
+    Integer findMaxScoreSince(@Param("clientId") Long clientId, @Param("since") LocalDateTime since);
 }

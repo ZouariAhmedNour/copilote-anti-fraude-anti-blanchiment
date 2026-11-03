@@ -1,5 +1,7 @@
 package com.copilote.antifraud.backend.behavior.controller;
 
+import com.copilote.antifraud.backend.risk.service.ClientRiskScoreService;
+
 import com.copilote.antifraud.backend.behavior.dto.request.ProfileRebuildRequestDto;
 import com.copilote.antifraud.backend.behavior.dto.response.BehaviorAnalysisResponseDto;
 import com.copilote.antifraud.backend.behavior.dto.response.BehaviorProfileResponseDto;
@@ -55,6 +57,7 @@ public class BehaviorProfileController {
     private final BehaviorProfileService behaviorProfileService;
     private final BehaviorProfileBatchService behaviorProfileBatchService;
     private final BehaviorAnalysisService behaviorAnalysisService;
+    private final ClientRiskScoreService clientRiskScoreService;
 
     // ==================================================================
     // Lecture
@@ -124,7 +127,15 @@ public class BehaviorProfileController {
 
         Integer windowDays = request != null ? request.getWindowDays() : null;
         Integer maturityDays = request != null ? request.getMaturityDays() : null;
-        return ResponseEntity.ok(behaviorProfileService.rebuildProfile(clientId, windowDays, maturityDays));
+        BehaviorProfileResponseDto profile =
+                behaviorProfileService.rebuildProfile(clientId, windowDays, maturityDays);
+
+        // Le profil vient de changer : on re-evalue les transactions recentes avec
+        // la nouvelle baseline. C'est ce qui produit les evaluations de risque, les
+        // alertes et les notifications des transactions seedees en SQL, et qui
+        // met a jour client.risk_score (jusque-la jamais ecrit).
+        clientRiskScoreService.reassessRecentTransactions(clientId);
+        return ResponseEntity.ok(profile);
     }
 
     @PostMapping("/profiles/rebuild-all")

@@ -22,12 +22,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/accounts")
 @RequiredArgsConstructor
 @Tag(name = "Accounts", description = "Operations for managing client bank accounts")
-@PreAuthorize(SecurityRoles.SUPER_ADMIN)
+@PreAuthorize(SecurityRoles.ADMIN)
 public class AccountController {
 
     private final AccountService accountService;
 
-    @PreAuthorize(SecurityRoles.SUPER_ADMIN )
+    @PreAuthorize(SecurityRoles.ADMIN )
     @PostMapping("/generate/{clientId}")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Generate a default (COURANT) account for a client")
@@ -38,7 +38,7 @@ public class AccountController {
         return accountService.generateAccountForClient(clientId);
     }
 
-    @PreAuthorize(SecurityRoles.SUPER_ADMIN )
+    @PreAuthorize(SecurityRoles.ADMIN )
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a new account with custom parameters")
@@ -49,7 +49,7 @@ public class AccountController {
         return accountService.createAccount(requestDto);
     }
 
-    @PreAuthorize(SecurityRoles.SUPER_ADMIN )
+    @PreAuthorize(SecurityRoles.ADMIN )
     @GetMapping("/{id}")
     @Operation(summary = "Get an account by id")
     @ApiResponse(responseCode = "200", description = "Account found")
@@ -58,7 +58,7 @@ public class AccountController {
         return accountService.getAccountById(id);
     }
 
-    @PreAuthorize(SecurityRoles.SUPER_ADMIN )
+    @PreAuthorize(SecurityRoles.ADMIN )
     @GetMapping("/number/{accountNumber}")
     @Operation(summary = "Get an account by its account number (RIB)")
     @ApiResponse(responseCode = "200", description = "Account found")
@@ -68,7 +68,7 @@ public class AccountController {
         return accountService.getAccountByNumber(accountNumber);
     }
 
-    @PreAuthorize(SecurityRoles.SUPER_ADMIN )
+    @PreAuthorize(SecurityRoles.ADMIN )
     @GetMapping
     @Operation(summary = "List all accounts (paginated)")
     public Page<AccountResponseDto> getAllAccounts(@ParameterObject Pageable pageable) {
@@ -85,7 +85,7 @@ public class AccountController {
         return accountService.getAccountsByClientId(clientId, pageable);
     }
 
-    @PreAuthorize(SecurityRoles.SUPER_ADMIN )
+    @PreAuthorize(SecurityRoles.ADMIN )
     @PatchMapping("/{id}/status")
     @Operation(summary = "Update the status of an account")
     @ApiResponse(responseCode = "200", description = "Account status updated")
@@ -96,7 +96,7 @@ public class AccountController {
         return accountService.updateAccountStatus(id, status);
     }
 
-    @PreAuthorize(SecurityRoles.SUPER_ADMIN )
+    @PreAuthorize(SecurityRoles.ADMIN )
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete an account")

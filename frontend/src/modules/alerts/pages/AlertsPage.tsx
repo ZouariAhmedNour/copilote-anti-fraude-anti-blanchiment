@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { colors } from '@/theme/tokens'
+import { apiMessage } from '@/utils/httpError'
 import {
   fetchAlerts,
   fetchAlertById,
@@ -23,6 +25,8 @@ export default function AlertsPage() {
   const [alerts, setAlerts] = useState<AlertResponseDto[]>([])
   const [stats, setStats] = useState<AlertStatsDto | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
   const [selectedAlert, setSelectedAlert] = useState<AlertDetailResponseDto | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
@@ -48,9 +52,14 @@ export default function AlertsPage() {
         fetchAlertStats(),
       ])
 
-      setAlerts(pageRes.content)
-      setTotalElements(pageRes.totalElements)
+      setAlerts(pageRes.content ?? [])
+      setTotalElements(pageRes.totalElements ?? 0)
       setStats(statsRes)
+      setLoadError(null)
+    } catch (err) {
+      setAlerts([])
+      setTotalElements(0)
+      setLoadError(apiMessage(err))
     } finally {
       setLoading(false)
     }
@@ -68,14 +77,25 @@ export default function AlertsPage() {
     }
   }, [loadAlerts])
 
-  const handleRowClick = async (alertId: string) => {
+  const handleRowClick = useCallback(async (alertId: string) => {
     try {
       const detail = await fetchAlertById(alertId)
       setSelectedAlert(detail)
       setIsDetailOpen(true)
-    } catch {
+    } catch (err) {
+      setLoadError(apiMessage(err))
     }
-  }
+  }, [])
+
+  // Ouverture directe depuis une notification : /alerts?alertId=<uuid>
+  const alertIdParam = searchParams.get('alertId')
+  useEffect(() => {
+    if (!alertIdParam) return
+    void handleRowClick(alertIdParam)
+    const next = new URLSearchParams(searchParams)
+    next.delete('alertId')
+    setSearchParams(next, { replace: true })
+  }, [alertIdParam, handleRowClick, searchParams, setSearchParams])
 
   const handleAssign = async (assignedToId: string, reason: string) => {
     if (!selectedAlert) return
@@ -98,6 +118,15 @@ export default function AlertsPage() {
 
   return (
     <div className="page-wrapper space-y-6">
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-xl border px-4 py-3 text-sm"
+          style={{ background: colors.dangerBg, borderColor: colors.danger, color: colors.danger }}
+        >
+          Impossible de charger les alertes : {loadError}
+        </div>
+      )}
       <div className="page-header animate-fade-in">
         <div>
           <h1 className="page-title">Supervision des Alertes</h1>

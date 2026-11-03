@@ -105,6 +105,35 @@ public class AlertServiceImpl implements AlertService {
         return ref;
     }
 
+    private static final List<Role> ALERT_RECIPIENT_ROLES =
+            List.of(Role.SUPER_ADMIN, Role.ADMIN, Role.SUPERVISOR, Role.COMPLIANCE_OFFICER, Role.ANALYST);
+
+    /**
+     * Destinataires d'une alerte non assignee : tout le staff de supervision,
+     * sauf les comptes explicitement SUSPENDED.
+     *
+     * <p>Avant, seul status = ACTIVE etait retenu, et aucune notification ne
+     * partait quand les comptes du back-office n'avaient pas ce statut en base.
+     * Si personne n'est trouve, on journalise l'etat reel des utilisateurs pour
+     * que la cause soit visible dans la console.</p>
+     */
+    private List<User> resolveAlertRecipients() {
+        List<User> recipients = userRepository.findByRoleIn(ALERT_RECIPIENT_ROLES).stream()
+                .filter(u -> u.getStatus() != UserStatus.SUSPENDED)
+                .toList();
+        if (recipients.isEmpty()) {
+            log.warn("Aucun destinataire pour la notification d'alerte (roles {}). Utilisateurs en base : {}",
+                    ALERT_RECIPIENT_ROLES,
+                    userRepository.findAll().stream()
+                            .map(u -> u.getEmail() + "[" + u.getRole() + "/" + u.getStatus() + "]")
+                            .toList());
+        } else {
+            log.info("Notification d'alerte envoyee a {} utilisateur(s) : {}", recipients.size(),
+                    recipients.stream().map(User::getEmail).toList());
+        }
+        return recipients;
+    }
+
     @Override
     public AlertResponseDto create(CreateAlertRequestDto dto) {
         Client client = null;
@@ -157,10 +186,7 @@ public class AlertServiceImpl implements AlertService {
                             saved.getTitle(), saved.getSeverity(), saved.getRiskScore())
             );
         } else {
-            List<User> staffUsers = userRepository.findByRoleInAndStatus(
-                    List.of(Role.ANALYST, Role.COMPLIANCE_OFFICER, Role.SUPERVISOR, Role.ADMIN),
-                    UserStatus.ACTIVE
-            );
+            List<User> staffUsers = resolveAlertRecipients();
             for (User staff : staffUsers) {
                 notificationService.sendNotification(
                         staff,

@@ -89,3 +89,5 @@ coverage/
 *.tmp
 *.temp
 *.swp
+__pycache__/
+*.py[cod]

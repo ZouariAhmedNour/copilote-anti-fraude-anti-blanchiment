@@ -118,9 +118,12 @@ export default function NotificationPopover() {
     }
     setIsOpen(false)
 
-    if (item.alertReference || item.alertId) {
-      navigate('/alerts')
-    } else if (item.type.includes('INVESTIGATION')) {
+    if (item.alertId) {
+      // Ouvre directement le detail de l'alerte concernee
+      navigate(`/alerts?alertId=${encodeURIComponent(item.alertId)}`)
+    } else if (item.alertReference) {
+      navigate(`/alerts`)
+    } else if (item.type?.includes('INVESTIGATION')) {
       navigate('/investigations')
     }
   }

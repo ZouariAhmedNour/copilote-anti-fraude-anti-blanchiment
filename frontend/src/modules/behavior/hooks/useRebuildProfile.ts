@@ -3,6 +3,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { rebuildAllBehaviorProfiles, rebuildBehaviorProfile } from '../api/behaviorApi'
 import type { BehaviorProfileResponseDto, ProfileRebuildRequestDto } from '../types'
 import { BEHAVIOR_KEYS } from './useBehaviorProfile'
+import { CLIENT_KEYS } from '@/modules/clients/hooks/useClients'
+
+/**
+ * Le recalcul d'un profil re-evalue aussi les transactions recentes cote
+ * backend : le score de risque du client (module clients) change, et des
+ * alertes peuvent apparaitre. On invalide donc aussi ces caches.
+ */
+function invalidateRiskSideEffects(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: CLIENT_KEYS.all })
+}
 
 /**
  * FICHIER UNIQUE pour les trois mutations de recalcul.
@@ -31,6 +41,7 @@ export function useRebuildProfile(clientId: number | null) {
     onSuccess: (profile) => {
       if (clientId === null) return
       queryClient.setQueryData(BEHAVIOR_KEYS.profile(clientId), profile)
+      invalidateRiskSideEffects(queryClient)
     },
   })
 }
@@ -47,6 +58,7 @@ export function useRebuildClientProfile() {
     mutationFn: ({ clientId, body }) => rebuildBehaviorProfile(clientId, body),
     onSuccess: (profile, { clientId }) => {
       queryClient.setQueryData(BEHAVIOR_KEYS.profile(clientId), profile)
+      invalidateRiskSideEffects(queryClient)
     },
   })
 }
@@ -65,6 +77,7 @@ export function useRebuildAllProfiles() {
     mutationFn: (body) => rebuildAllBehaviorProfiles(body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: BEHAVIOR_KEYS.all })
+      invalidateRiskSideEffects(queryClient)
     },
   })
 }
