@@ -6,6 +6,9 @@ import com.copilote.antifraud.backend.alert.dto.request.UpdateAlertStatusDto;
 import com.copilote.antifraud.backend.alert.dto.response.AlertDetailResponseDto;
 import com.copilote.antifraud.backend.alert.dto.response.AlertResponseDto;
 import com.copilote.antifraud.backend.alert.dto.response.AlertStatsDto;
+import com.copilote.antifraud.backend.alert.dto.response.AssignableUserDto;
+import com.copilote.antifraud.backend.enums.Role;
+import com.copilote.antifraud.backend.enums.UserStatus;
 import com.copilote.antifraud.backend.alert.enums.AlertSeverity;
 import com.copilote.antifraud.backend.alert.enums.AlertStatus;
 import com.copilote.antifraud.backend.alert.service.AlertService;
@@ -33,6 +36,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -166,6 +171,26 @@ public class AlertController {
             Authentication authentication) {
         UUID currentUserId = resolveCurrentUserId(authentication);
         return ResponseEntity.ok(alertService.updateStatus(id, dto, currentUserId));
+    }
+
+    /**
+     * Utilisateurs a qui une alerte peut etre assignee : staff de supervision non suspendu.
+     * Remplace la liste d'analystes inventes (« u-analyst-1 »...) qui etait codee en dur
+     * dans le frontend et provoquait une erreur 400 a chaque assignation.
+     * Accessible a tout le staff (contrairement a /api/users, reserve aux admins).
+     */
+    @GetMapping("/assignable-users")
+    @Operation(summary = "Lister les utilisateurs assignables",
+            description = "Staff habilite a traiter une alerte (ANALYST, SUPERVISOR, COMPLIANCE_OFFICER, ADMIN, SUPER_ADMIN), hors comptes suspendus.")
+    public ResponseEntity<List<AssignableUserDto>> assignableUsers() {
+        List<Role> roles = List.of(Role.ANALYST, Role.SUPERVISOR, Role.COMPLIANCE_OFFICER, Role.ADMIN, Role.SUPER_ADMIN);
+        List<AssignableUserDto> users = userRepository.findByRoleIn(roles).stream()
+                .filter(u -> u.getStatus() != UserStatus.SUSPENDED)
+                .sorted(Comparator.comparing((User u) -> roles.indexOf(u.getRole()))
+                        .thenComparing(User::getLastName, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .map(u -> new AssignableUserDto(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail(), u.getRole()))
+                .toList();
+        return ResponseEntity.ok(users);
     }
 
     @GetMapping("/stats")

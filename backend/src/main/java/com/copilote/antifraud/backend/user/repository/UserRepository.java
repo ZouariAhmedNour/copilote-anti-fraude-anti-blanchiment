@@ -22,4 +22,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByKeycloakUserId(UUID keycloakUserId);
 
     List<User> findByRoleInAndStatus(Collection<Role> roles, UserStatus status);
+
+    List<User> findByRoleIn(Collection<Role> roles);
 }

@@ -46,3 +46,17 @@ export async function fetchAlertStats(): Promise<AlertStatsDto> {
   const { data } = await apiClient.get<AlertStatsDto>(`${BASE}/stats`)
   return data
 }
+
+export interface AssignableUser {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  role: string
+}
+
+/** Vrais utilisateurs assignables (remplace la liste d'analystes inventee). */
+export async function fetchAssignableUsers(): Promise<AssignableUser[]> {
+  const { data } = await apiClient.get<AssignableUser[]>(`${BASE}/assignable-users`)
+  return data
+}

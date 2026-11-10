@@ -1,9 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { colors } from '@/theme/tokens'
 import { assignAlertSchema, type AssignAlertFormData } from '../schemas/alert.schema'
 import { useNotification } from '@/context/NotificationContext'
+import { apiMessage } from '@/utils/httpError'
+import { fetchAssignableUsers, type AssignableUser } from '../api/alertApi'
 
 interface AssignAlertModalProps {
   isOpen: boolean
@@ -12,12 +14,13 @@ interface AssignAlertModalProps {
   onConfirm: (assignedToId: string, reason: string) => Promise<void>
 }
 
-const AVAILABLE_ANALYSTS = [
-  { id: 'u-analyst-1', name: 'Yassine Ben Salem', role: 'Analyste Fraude & AML' },
-  { id: 'u-analyst-2', name: 'Leila Trabelsi', role: 'Analyste Sénior Conformité' },
-  { id: 'u-analyst-3', name: 'Amine Jaziri', role: 'Analyste AML / KYC' },
-  { id: 'u-supervisor-1', name: 'Hichem Khelil', role: 'Superviseur des Investigations' },
-]
+const ROLE_LABELS: Record<string, string> = {
+  ANALYST: 'Analyste',
+  SUPERVISOR: 'Superviseur',
+  COMPLIANCE_OFFICER: 'Responsable conformité',
+  ADMIN: 'Administrateur',
+  SUPER_ADMIN: 'Super administrateur',
+}
 
 export default function AssignAlertModal({
   isOpen,
@@ -26,6 +29,11 @@ export default function AssignAlertModal({
   onConfirm,
 }: AssignAlertModalProps) {
   const { success, error } = useNotification()
+  // Liste reelle chargee depuis le backend (avant : 4 analystes inventes,
+  // dont l'identifiant « u-analyst-1 » etait refuse par le backend).
+  const [users, setUsers] = useState<AssignableUser[]>([])
+  const [loadingUsers, setLoadingUsers] = useState(false)
+  const [usersError, setUsersError] = useState<string | null>(null)
 
   const {
     register,
@@ -35,17 +43,31 @@ export default function AssignAlertModal({
   } = useForm<AssignAlertFormData>({
     resolver: zodResolver(assignAlertSchema),
     defaultValues: {
-      assignedToId: AVAILABLE_ANALYSTS[0].id,
+      assignedToId: '',
       reason: '',
     },
   })
 
   useEffect(() => {
-    if (isOpen) {
-      reset({
-        assignedToId: AVAILABLE_ANALYSTS[0].id,
-        reason: '',
+    if (!isOpen) return
+    let cancelled = false
+    reset({ assignedToId: '', reason: '' })
+    setLoadingUsers(true)
+    setUsersError(null)
+    fetchAssignableUsers()
+      .then((list) => {
+        if (cancelled) return
+        setUsers(list)
+        reset({ assignedToId: list[0]?.id ?? '', reason: '' })
       })
+      .catch((err) => {
+        if (!cancelled) setUsersError(apiMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingUsers(false)
+      })
+    return () => {
+      cancelled = true
     }
   }, [isOpen, reset])
 
@@ -56,8 +78,8 @@ export default function AssignAlertModal({
       await onConfirm(data.assignedToId, data.reason || '')
       success('Assignation confirmée', `L'alerte ${alertReference} a été assignée avec succès.`)
       onClose()
-    } catch {
-      error("Erreur d'assignation", "Impossible d'assigner l'alerte pour le moment.")
+    } catch (err) {
+      error("Erreur d'assignation", apiMessage(err, "Impossible d'assigner l'alerte pour le moment."))
     }
   }
 
@@ -102,12 +124,26 @@ export default function AssignAlertModal({
                 color: colors.textPrimary,
               }}
             >
-              {AVAILABLE_ANALYSTS.map((u) => (
+              {loadingUsers && <option value="">Chargement des utilisateurs…</option>}
+              {!loadingUsers && users.length === 0 && (
+                <option value="">Aucun utilisateur assignable</option>
+              )}
+              {users.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.name} — {u.role}
+                  {u.firstName} {u.lastName} — {ROLE_LABELS[u.role] ?? u.role}
                 </option>
               ))}
             </select>
+            {usersError && (
+              <p className="text-xs mt-1 font-semibold" style={{ color: colors.danger }}>
+                Impossible de charger les utilisateurs : {usersError}
+              </p>
+            )}
+            {!loadingUsers && !usersError && users.length === 0 && (
+              <p className="text-xs mt-1" style={{ color: colors.textMuted }}>
+                Un compte apparaît ici après sa première connexion au dashboard.
+              </p>
+            )}
             {errors.assignedToId && (
               <p className="text-xs mt-1 font-semibold" style={{ color: colors.danger }}>
                 {errors.assignedToId.message}
@@ -148,7 +184,7 @@ export default function AssignAlertModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || loadingUsers || users.length === 0}
               className="px-5 py-2 rounded-xl text-xs font-semibold transition-transform active:scale-95 flex items-center gap-2"
               style={{
                 background: colors.accentTeal,
